@@ -30,33 +30,29 @@ Copia en Drive: carpeta **"Diseños precios - Chayil"** dentro de "fotos chayil"
 | 00 | Lista de precios (historia) | todos | tipográfica |
 
 ## Promos (`promos/`)
-Posters 4:5 (1080×1350, exportados a 2160×2700) con el estilo de los posters de referencia: pared verde salvia, mesa, logo grande, título en Playfair cursiva, precio en píldora crema y píldora con borde.
-**Todos los productos son recortes de las fotos originales del Drive.** Lo único dibujado es la pared, la mesa y las sombras.
+Posters 4:5 (1080×1350, exportados a 2160×2700). Cada promo es **una foto original del Drive con su fondo real**: no hay recortes ni productos pegados.
+El texto (logo, número de promo, título en Playfair cursiva, precio en píldora crema) va sobre la parte de la foto que es fondo, con una sombra verde salvia suave que se funde con la imagen. La dirección va abajo, en la píldora con borde.
 
-| Archivo | Promo | Precio | Fotos usadas |
+| Archivo | Promo | Precio | Foto |
 |---|---|---|---|
-| promo-family | 4 tostados + Coca-Cola + cerveza 1,25 L | $48.000 | Coca DSC_0085 · tostados DSC_0075 y DSC_0077 |
-| promo-1 | 4 bicilíndricos + Coca-Cola de vidrio | $16.000 | DSC_0085 · DSC_0064 |
-| promo-2 | 2 bicilíndricos + Coca-Cola | $12.000 | DSC_0085 · DSC_0072 |
-| promo-3 | 6 bicilíndricos + cerveza o Coca-Cola | $24.000 | Corona DSC_0063 · plato y frasco DSC_0063 · DSC_0072 |
-| promo-4 | 2 tostados + gaseosa de vidrio | $25.000 | DSC_0085 · DSC_0075 |
-| promo-5 | Pizza especial + 2 latas Santa Fe | $20.000 | latas DSC_0097 y DSC_0099 · pizza DSC_0086 |
-| promo-6 | Pizza mozzarella + gaseosa de vidrio | $18.000 | DSC_0085 · pizza DSC_0081 |
-| promo-7 | Pizza especial + cerveza | $20.000 | Corona DSC_0063 · pizza DSC_0086 |
+| promo-family | 4 tostados + Coca-Cola + cerveza 1,25 L | $48.000 | DSC_0078 (Coca + tostado) |
+| promo-1 | 4 bicilíndricos + Coca-Cola de vidrio | $16.000 | DSC_0062 (bicilíndricos y frasco Chayil; la Corona queda fuera del cuadro) |
+| promo-2 | 2 bicilíndricos + Coca-Cola | $12.000 | DSC_0070 (bicilíndricos, frasco y vasos; sin la Corona) |
+| promo-3 | 6 bicilíndricos + cerveza o Coca-Cola | $24.000 | DSC_0067 (bicilíndricos + Corona) |
+| promo-4 | 2 tostados + gaseosa de vidrio | $25.000 | DSC_0080 (Coca + tostado) |
+| promo-5 | Pizza especial + 2 latas Santa Fe | $20.000 | DSC_0099 (pizza + lata) |
+| promo-6 | Pizza mozzarella + gaseosa de vidrio | $18.000 | DSC_0083 (pizza + Coca) |
+| promo-7 | Pizza especial + cerveza | $20.000 | DSC_0097 (pizza + lata Santa Fe) |
 
-Decisiones y pendientes:
-- No hay ninguna foto con la botella de Coca-Cola entera (todas cortan el cuello). Para no inventar el pico, la botella sale del borde superior del poster, y la base queda tapada por la comida.
-- La única cerveza fotografiada es la Corona chica (330 cc). Por eso la Family no muestra cerveza: el texto dice "1,25 L" y una Corona sería engañosa. Con una foto de esa cerveza se puede sumar.
-- La pizza de la promo 6 es la misma foto provisoria de la placa de muzzarella (tiene jamón): no hay foto de una muzzarella sola.
-- No pasaron días ni horarios, así que la píldora con borde lleva la dirección. Se cambia con `"tag"` en `promos.json`.
+Pendientes:
+- No hay foto de bicilíndricos con Coca-Cola: las promos 1 y 2 muestran solo la comida.
+- No hay foto de una cerveza de 1,25 L: la Family muestra la Coca y el tostado.
+- Hay una sola lata por foto, aunque la promo 5 lleva dos.
+- La pizza de las fotos tiene jamón y aceitunas, también en la promo 6 (mozzarella).
+- No pasaron días ni horarios, así que la píldora de abajo lleva la dirección. Se cambia con `"tag"` en `promos.json`.
 
-Regenerar:
-```
-python3 src/promos/extract.py <carpeta con los recortes hi_XXXX.png>   # solo si cambian las fotos
-python3 src/promos/promos.py              # todas (o: python3 src/promos/promos.py promo-3)
-```
-Textos, precios y posición de cada producto están en `src/promos/promos.json`.
-Los recortes listos para usar están en `src/promos/items/`.
+Regenerar: `python3 src/promos/promos.py` (todas) o `python3 src/promos/promos.py promo-3`.
+En `src/promos/promos.json` están los textos, los precios, el encuadre de cada foto (`x0` = borde izquierdo del recorte, 0 a 1; `zoom`), el lado del texto (`side`) y la sombra.
 
 ## Regenerar las placas de precios
 ```
