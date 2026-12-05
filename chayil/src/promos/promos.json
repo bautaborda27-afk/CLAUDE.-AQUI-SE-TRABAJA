@@ -1,0 +1,312 @@
+[
+ {
+  "slug": "promo-family",
+  "kicker": "PROMO FAMILY",
+  "price": "$48.000",
+  "title": [
+   "4 Tostados",
+   "+ Coca-Cola",
+   "+ Cerveza 1,25 L"
+  ],
+  "title_sizes": [
+   90,
+   60,
+   60
+  ],
+  "logo_w": 270,
+  "top": {
+   "logo": 44,
+   "kicker": 26,
+   "price": 22,
+   "tag": 18
+  },
+  "items": [
+   {
+    "item": "coca",
+    "cx": 222,
+    "top": -14,
+    "h": 1080,
+    "z": 1,
+    "grade": {
+     "bright": 1.02,
+     "contrast": 1.08,
+     "sat": 1.05,
+     "warm": 1.02
+    }
+   },
+   {
+    "item": "tostado2",
+    "cx": 790,
+    "base": 1215,
+    "w": 560,
+    "z": 2,
+    "shadow": "flat"
+   },
+   {
+    "item": "tostado",
+    "cx": 400,
+    "base": 1330,
+    "w": 800,
+    "z": 3,
+    "shadow": "flat"
+   }
+  ]
+ },
+ {
+  "slug": "promo-1",
+  "kicker": "PROMO 1",
+  "price": "$16.000",
+  "title": [
+   "4 Bicilíndricos",
+   "+ Coca-Cola de vidrio"
+  ],
+  "title_sizes": [
+   84,
+   58
+  ],
+  "items": [
+   {
+    "item": "coca",
+    "cx": 222,
+    "top": -14,
+    "h": 1080,
+    "z": 1,
+    "grade": {
+     "bright": 1.02,
+     "contrast": 1.08,
+     "sat": 1.05,
+     "warm": 1.02
+    }
+   },
+   {
+    "item": "rolls",
+    "cx": 380,
+    "base": 1300,
+    "w": 620,
+    "z": 2,
+    "shadow": "flat"
+   }
+  ]
+ },
+ {
+  "slug": "promo-2",
+  "kicker": "PROMO 2",
+  "price": "$12.000",
+  "title": [
+   "2 Bicilíndricos",
+   "+ Coca-Cola"
+  ],
+  "title_sizes": [
+   84,
+   64
+  ],
+  "items": [
+   {
+    "item": "coca",
+    "cx": 222,
+    "top": -14,
+    "h": 1080,
+    "z": 1,
+    "grade": {
+     "bright": 1.02,
+     "contrast": 1.08,
+     "sat": 1.05,
+     "warm": 1.02
+    }
+   },
+   {
+    "item": "rolls2",
+    "cx": 410,
+    "base": 1290,
+    "w": 700,
+    "z": 2,
+    "shadow": "flat"
+   }
+  ]
+ },
+ {
+  "slug": "promo-3",
+  "layout": "classic",
+  "kicker": "PROMO 3",
+  "price": "$24.000",
+  "title": [
+   "6 Bicilíndricos",
+   "+ Cerveza o Coca-Cola"
+  ],
+  "title_sizes": [
+   88,
+   58
+  ],
+  "items": [
+   {
+    "item": "corona",
+    "cx": 118,
+    "base": 1100,
+    "h": 720,
+    "z": 1
+   },
+   {
+    "item": "rolls2",
+    "cx": 872,
+    "base": 1195,
+    "w": 340,
+    "z": 2,
+    "shadow": "flat"
+   },
+   {
+    "item": "rolls-jar",
+    "cx": 470,
+    "base": 1332,
+    "w": 580,
+    "z": 3,
+    "shadow": "flat"
+   }
+  ],
+  "col_left": 300
+ },
+ {
+  "slug": "promo-4",
+  "kicker": "PROMO 4",
+  "price": "$25.000",
+  "title": [
+   "2 Tostados",
+   "+ Gaseosa de vidrio"
+  ],
+  "title_sizes": [
+   92,
+   62
+  ],
+  "items": [
+   {
+    "item": "coca",
+    "cx": 222,
+    "top": -14,
+    "h": 1080,
+    "z": 1,
+    "grade": {
+     "bright": 1.02,
+     "contrast": 1.08,
+     "sat": 1.05,
+     "warm": 1.02
+    }
+   },
+   {
+    "item": "tostado",
+    "cx": 450,
+    "base": 1300,
+    "w": 860,
+    "z": 2,
+    "shadow": "flat"
+   }
+  ]
+ },
+ {
+  "slug": "promo-5",
+  "layout": "classic",
+  "kicker": "PROMO 5",
+  "price": "$20.000",
+  "title": [
+   "Pizza Especial",
+   "+ 2 Latas Santa Fe"
+  ],
+  "title_sizes": [
+   94,
+   62
+  ],
+  "items": [
+   {
+    "item": "lata",
+    "cx": 230,
+    "base": 1020,
+    "h": 380,
+    "z": 1
+   },
+   {
+    "item": "lata2",
+    "cx": 372,
+    "base": 1050,
+    "h": 368,
+    "z": 2
+   },
+   {
+    "item": "pizza-esp",
+    "cx": 520,
+    "base": 1322,
+    "w": 880,
+    "z": 3,
+    "shadow": "flat"
+   }
+  ],
+  "col_left": 400,
+  "table_y": 850
+ },
+ {
+  "slug": "promo-6",
+  "kicker": "PROMO 6",
+  "price": "$18.000",
+  "title": [
+   "Pizza Mozzarella",
+   "+ Gaseosa de vidrio"
+  ],
+  "title_sizes": [
+   78,
+   60
+  ],
+  "items": [
+   {
+    "item": "coca",
+    "cx": 222,
+    "top": -14,
+    "h": 1080,
+    "z": 1,
+    "grade": {
+     "bright": 1.02,
+     "contrast": 1.08,
+     "sat": 1.05,
+     "warm": 1.02
+    }
+   },
+   {
+    "item": "pizza-muzza",
+    "cx": 410,
+    "base": 1320,
+    "w": 860,
+    "z": 2,
+    "shadow": "flat"
+   }
+  ],
+  "table_y": 845
+ },
+ {
+  "slug": "promo-7",
+  "layout": "classic",
+  "kicker": "PROMO 7",
+  "price": "$20.000",
+  "title": [
+   "Pizza Especial",
+   "+ Cerveza"
+  ],
+  "title_sizes": [
+   94,
+   70
+  ],
+  "items": [
+   {
+    "item": "corona",
+    "cx": 140,
+    "base": 1120,
+    "h": 750,
+    "z": 1
+   },
+   {
+    "item": "pizza-esp",
+    "cx": 620,
+    "base": 1310,
+    "w": 860,
+    "z": 2,
+    "shadow": "flat"
+   }
+  ],
+  "table_y": 850
+ }
+]
