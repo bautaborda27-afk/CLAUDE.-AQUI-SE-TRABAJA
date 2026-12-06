@@ -43,6 +43,7 @@ El texto (logo, número de promo, título en Playfair cursiva, precio en píldor
 | promo-5 | Pizza especial + 2 latas Santa Fe | $20.000 | DSC_0099 (pizza + lata) |
 | promo-6 | Pizza mozzarella + gaseosa de vidrio | $18.000 | DSC_0083 (pizza + Coca) |
 | promo-7 | Pizza especial + cerveza | $20.000 | DSC_0097 (pizza + lata Santa Fe) |
+| promo-tostados-licuados | 2 tostados + 2 licuados | (falta el precio) | foto enviada por WhatsApp (tostados + licuado) |
 
 Pendientes:
 - No hay foto de bicilíndricos con Coca-Cola: las promos 1 y 2 muestran solo la comida.

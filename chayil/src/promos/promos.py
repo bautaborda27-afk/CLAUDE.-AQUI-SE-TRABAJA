@@ -30,8 +30,9 @@ def prep_photo(p):
     c = p["crop"]
     im = Image.open(os.path.join(PHOTOS, c["photo"])).convert("RGB")
     W, H = im.size
-    ch = H / c.get("zoom", 1)
-    cw = ch * PW / PH
+    ratio = PW / PH
+    cw, ch = (H * ratio, H) if W / H > ratio else (W, W / ratio)   # largest 4:5 window
+    cw, ch = cw / c.get("zoom", 1), ch / c.get("zoom", 1)
     x0 = min(max(c["x0"] * W, 0), W - cw)
     y0 = min(max(c.get("y0", 0) * H, 0), H - ch)
     im = im.crop((round(x0), round(y0), round(x0 + cw), round(y0 + ch))).resize((PW, PH), Image.LANCZOS)
@@ -98,7 +99,7 @@ h1{{margin-top:{t.get('title', 4)}px;font-family:'Playfair Display',serif;font-s
     <img class="logo" src="../../brand/logo_full_cream.png" alt="Chayil">
     <div class="kicker">{p['kicker']}</div>
     <h1>{lines}</h1>
-    <div class="pill">{p['price']}</div>
+    {f'<div class="pill">{p["price"]}</div>' if p.get("price") else ''}
   </div>
   <div class="tag">{PIN}<span>{tag}</span></div>
 </div></body></html>"""

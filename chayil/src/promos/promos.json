@@ -147,5 +147,43 @@
    "x0": 0.25
   },
   "side": "right"
+ },
+ {
+  "slug": "promo-tostados-licuados",
+  "kicker": "PROMO ESPECIAL",
+  "price": "",
+  "title": [
+   "2 Tostados",
+   "+ 2 Licuados"
+  ],
+  "title_sizes": [
+   82,
+   58
+  ],
+  "crop": {
+   "photo": "whatsapp-tostados-licuado.jpg",
+   "x0": 0,
+   "y0": 0.125
+  },
+  "side": "left",
+  "col": [
+   30,
+   500
+  ],
+  "grade": {
+   "bright": 1.03,
+   "contrast": 1.06,
+   "sat": 1.06,
+   "warm": 1.0
+  },
+  "shade": 0.86,
+  "shade_size": [
+   72,
+   50
+  ],
+  "shade_at": [
+   26,
+   22
+  ]
  }
 ]
