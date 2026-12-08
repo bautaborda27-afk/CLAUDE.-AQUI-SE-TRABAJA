@@ -1,0 +1,8 @@
+work/
+__pycache__/
+reel-*/renders/
+reel-*/snapshots/
+reel-*/vendor/
+reel-*/node_modules/
+reel-*/master.m4a
+reel-*/.hyperframes/
