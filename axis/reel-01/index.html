@@ -223,7 +223,7 @@ const count = (id, from, to, at, dur) => {
   const o = { v: from }, el = document.getElementById(id);
   tl.to(o, { v: to, duration: dur, ease: "power2.out", onUpdate: () => { el.textContent = Math.round(o.v); } }, at);
 };
-const rise = (sel, at, stagger) => tl.fromTo(sel, { yPercent: 115 }, { yPercent: 0, duration: 0.55, ease: E, stagger: stagger || 0.09, immediateRender: true }, at);
+const rise = (sel, at, stagger) => tl.fromTo(sel, { yPercent: 160 }, { yPercent: 0, duration: 0.55, ease: E, stagger: stagger || 0.09, immediateRender: true }, at);
 
 // scene visibility + chrome
 T.forEach((t, i) => {
