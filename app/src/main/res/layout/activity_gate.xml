@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="#0A0908" android:fitsSystemWindows="true">
+
+    <app.freno.BeamView android:layout_width="match_parent" android:layout_height="match_parent" />
+
+    <ScrollView android:layout_width="match_parent" android:layout_height="match_parent" android:fillViewport="true">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical" android:gravity="center_vertical"
+            android:paddingStart="28dp" android:paddingEnd="28dp" android:paddingTop="40dp" android:paddingBottom="40dp">
+
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:text="freno." android:textColor="@color/mut" android:textSize="13sp" />
+
+            <TextView android:id="@+id/gH" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="12dp" android:textColor="@color/ink" android:textSize="40sp"
+                android:fontFamily="sans-serif-black" android:lineSpacingMultiplier="0.95" android:letterSpacing="-0.03" />
+
+            <TextView android:id="@+id/gC" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:text="10" android:textColor="@color/sun" android:textSize="150sp"
+                android:fontFamily="sans-serif-black" android:includeFontPadding="false" android:letterSpacing="-0.05"
+                android:fontFeatureSettings="tnum" />
+
+            <TextView android:id="@+id/gP" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:textColor="#CFC6B6" android:textSize="19sp" android:lineSpacingMultiplier="1.15" />
+
+            <TextView android:id="@+id/gX" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="14dp" android:textColor="#8E8577" android:textSize="15sp" />
+
+            <LinearLayout android:id="@+id/gA" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:orientation="vertical" android:layout_marginTop="28dp" android:visibility="invisible">
+                <Button android:id="@+id/gNo" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:minHeight="56dp" android:background="@drawable/btn_light" android:textColor="#0A0908"
+                    android:textAllCaps="false" android:textSize="16sp" android:fontFamily="sans-serif-medium"
+                    android:paddingStart="20dp" android:paddingEnd="20dp" android:stateListAnimator="@null" />
+                <Button android:id="@+id/gSi" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp" android:minHeight="52dp" android:background="@drawable/btn_ghost"
+                    android:textColor="#CFC6B6" android:textAllCaps="false" android:textSize="15sp"
+                    android:text="sí, quiero perder el tiempo" android:stateListAnimator="@null" />
+            </LinearLayout>
+        </LinearLayout>
+    </ScrollView>
+</FrameLayout>

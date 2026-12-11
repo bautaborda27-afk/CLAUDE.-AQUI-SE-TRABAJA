@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/scroll" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:fitsSystemWindows="true" android:background="@color/bg">
+
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical" android:paddingStart="18dp" android:paddingEnd="18dp" android:paddingBottom="48dp">
+
+        <!-- encabezado -->
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:gravity="center_vertical" android:paddingTop="16dp" android:paddingBottom="14dp">
+            <TextView android:id="@+id/mark" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+                android:textSize="28sp" android:fontFamily="sans-serif-black" android:letterSpacing="-0.03" android:textColor="@color/ink" />
+            <TextView android:id="@+id/svc" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:textSize="13sp" android:paddingStart="12dp" android:paddingEnd="12dp" android:paddingTop="6dp" android:paddingBottom="6dp" />
+        </LinearLayout>
+
+        <!-- activar el servicio -->
+        <LinearLayout android:id="@+id/setup" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical" android:background="@drawable/field" android:padding="18dp" android:layout_marginBottom="14dp">
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="el freno está apagado"
+                android:textColor="@color/acc" android:textSize="20sp" android:fontFamily="sans-serif-black" />
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp"
+                android:textColor="@color/mut" android:textSize="15sp"
+                android:text="para que freno se dé cuenta cuando abrís instagram, prendelo en accesibilidad: apps instaladas (o servicios descargados) → freno → activar. solo mira qué app está abierta." />
+            <Button android:id="@+id/setupBtn" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:layout_marginTop="12dp" android:minHeight="48dp" android:background="@drawable/btn_light" android:textColor="@color/bg"
+                android:textAllCaps="false" android:paddingStart="22dp" android:paddingEnd="22dp" android:text="activar el freno"
+                android:fontFamily="sans-serif-medium" android:stateListAnimator="@null" />
+        </LinearLayout>
+
+        <!-- lo que tenés que hacer ahora -->
+        <FrameLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:background="@drawable/card_dark">
+            <app.freno.BeamView android:layout_width="match_parent" android:layout_height="match_parent" />
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"
+                android:padding="22dp" android:minHeight="250dp">
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="lo que tenés que hacer ahora"
+                    android:textColor="#A39A8B" android:textSize="13sp" />
+                <TextView android:id="@+id/nowT" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp" android:textColor="@color/ink" android:textSize="34sp" android:fontFamily="sans-serif-black"
+                    android:lineSpacingMultiplier="0.95" android:letterSpacing="-0.025" />
+                <TextView android:id="@+id/nowM" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp" android:textColor="#C9C0B0" android:textSize="14sp" />
+                <View android:layout_width="1dp" android:layout_height="0dp" android:layout_weight="1" />
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="bottom" android:layout_marginTop="20dp">
+                    <Button android:id="@+id/nowDone" android:layout_width="wrap_content" android:layout_height="wrap_content" android:minHeight="48dp"
+                        android:background="@drawable/btn_light" android:textColor="@color/bg" android:textAllCaps="false" android:text="ya lo hice"
+                        android:paddingStart="22dp" android:paddingEnd="22dp" android:fontFamily="sans-serif-medium" android:stateListAnimator="@null" />
+                    <View android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="1" />
+                    <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="vertical" android:gravity="end">
+                        <LinearLayout android:id="@+id/days" android:layout_width="wrap_content" android:layout_height="40dp" android:gravity="bottom" />
+                        <TextView android:id="@+id/dlbl" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp" android:textColor="#A39A8B" android:textSize="12sp" />
+                    </LinearLayout>
+                </LinearLayout>
+            </LinearLayout>
+        </FrameLayout>
+
+        <!-- pestañas -->
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="22dp">
+            <TextView android:id="@+id/tabMine" android:layout_width="wrap_content" android:layout_height="44dp" android:gravity="center"
+                android:paddingStart="18dp" android:paddingEnd="18dp" android:text="mis cosas" android:textSize="15sp" />
+            <TextView android:id="@+id/tabShared" android:layout_width="wrap_content" android:layout_height="44dp" android:gravity="center"
+                android:layout_marginStart="6dp" android:paddingStart="18dp" android:paddingEnd="18dp" android:textSize="15sp" />
+        </LinearLayout>
+
+        <!-- agregar (mis cosas) -->
+        <LinearLayout android:id="@+id/addBox" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical" android:layout_marginTop="12dp">
+            <EditText android:id="@+id/addT" android:layout_width="match_parent" android:layout_height="52dp"
+                android:background="@drawable/field" android:hint="nueva tarea…" android:textColorHint="@color/mut" android:textColor="@color/ink"
+                android:paddingStart="14dp" android:paddingEnd="14dp" android:inputType="textCapSentences" android:imeOptions="actionDone" android:maxLength="160" />
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp">
+                <TextView android:id="@+id/addD" android:layout_width="0dp" android:layout_weight="1" android:layout_height="48dp"
+                    android:background="@drawable/field" android:gravity="center_vertical" android:paddingStart="14dp"
+                    android:text="sin fecha" android:textColor="@color/mut" android:textSize="15sp" />
+                <TextView android:id="@+id/addU" android:layout_width="wrap_content" android:layout_height="48dp"
+                    android:layout_marginStart="6dp" android:background="@drawable/field" android:gravity="center"
+                    android:paddingStart="16dp" android:paddingEnd="16dp" android:text="urgente" android:textColor="@color/mut" android:textSize="15sp" />
+                <Button android:id="@+id/addBtn" android:layout_width="wrap_content" android:layout_height="48dp"
+                    android:layout_marginStart="6dp" android:background="@drawable/btn_light" android:textColor="@color/bg"
+                    android:textAllCaps="false" android:text="agregar" android:paddingStart="20dp" android:paddingEnd="20dp"
+                    android:fontFamily="sans-serif-medium" android:stateListAnimator="@null" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- agenda compartida -->
+        <LinearLayout android:id="@+id/sharedBox" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical" android:layout_marginTop="12dp" android:visibility="gone">
+            <TextView android:id="@+id/sharedInfo" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:textColor="@color/mut" android:textSize="14sp" />
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp">
+                <Button android:id="@+id/sharedRefresh" android:layout_width="wrap_content" android:layout_height="44dp"
+                    android:background="@drawable/btn_ghost" android:textColor="@color/ink" android:textAllCaps="false"
+                    android:text="actualizar" android:paddingStart="18dp" android:paddingEnd="18dp" android:stateListAnimator="@null" />
+                <Button android:id="@+id/sharedOpen" android:layout_width="wrap_content" android:layout_height="44dp"
+                    android:layout_marginStart="8dp" android:background="@drawable/btn_ghost" android:textColor="@color/ink" android:textAllCaps="false"
+                    android:text="abrir planilla" android:paddingStart="18dp" android:paddingEnd="18dp" android:stateListAnimator="@null" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <LinearLayout android:id="@+id/list" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical" android:layout_marginTop="8dp" />
+        <TextView android:id="@+id/showDone" android:layout_width="wrap_content" android:layout_height="44dp" android:gravity="center_vertical"
+            android:textColor="@color/mut" android:textSize="14sp" />
+
+        <!-- ajustes -->
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="34dp"
+            android:text="ajustes" android:textColor="@color/ink" android:textSize="26sp" android:fontFamily="sans-serif-black" />
+
+        <TextView android:id="@+id/setApps" style="@style/Row" />
+        <TextView android:id="@+id/setWait" style="@style/Row" />
+        <TextView android:id="@+id/setWarn" style="@style/Row" />
+        <TextView android:id="@+id/setSpeak" style="@style/Row" />
+
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="18dp"
+            android:text="link de la planilla compartida" android:textColor="@color/ink" android:textSize="16sp" android:fontFamily="sans-serif-medium" />
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp"
+            android:textColor="@color/mut" android:textSize="14sp"
+            android:text="creá una planilla de google sheets con las columnas: tarea · fecha · urgente · hecha. compartila con tu jefe como editor y además como «cualquier persona con el enlace: lector». pegá el link acá." />
+        <EditText android:id="@+id/sheet" android:layout_width="match_parent" android:layout_height="52dp" android:layout_marginTop="8dp"
+            android:background="@drawable/field" android:hint="https://docs.google.com/spreadsheets/d/…" android:textColorHint="@color/mut"
+            android:textColor="@color/ink" android:textSize="14sp" android:paddingStart="14dp" android:paddingEnd="14dp"
+            android:inputType="textUri" android:imeOptions="actionDone" android:singleLine="true" />
+    </LinearLayout>
+</ScrollView>
