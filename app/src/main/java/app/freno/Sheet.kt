@@ -18,27 +18,63 @@ object Sheet {
     @Volatile private var busy = false
 
     /** Convierte el link normal de la planilla en el link de descarga CSV. */
-    fun csvUrl(link: String): String? {
-        val id = Regex("/spreadsheets/d/([a-zA-Z0-9_-]+)").find(link)?.groupValues?.get(1) ?: return null
-        val gid = Regex("[#&?]gid=([0-9]+)").find(link)?.groupValues?.get(1) ?: "0"
-        return "https://docs.google.com/spreadsheets/d/$id/export?format=csv&gid=$gid"
+    fun csvUrl(link: String): String? = csvUrls(link).firstOrNull()
+
+    /**
+     * Links a probar, en orden. Si el link no trae gid, no se inventa gid=0:
+     * muchas planillas tienen la primera hoja con otro número y Google responde 400.
+     */
+    fun csvUrls(link: String): List<String> {
+        val id = Regex("/spreadsheets/d/([a-zA-Z0-9_-]+)").find(link.trim())?.groupValues?.get(1) ?: return emptyList()
+        val gid = Regex("[#&?]gid=([0-9]+)").find(link)?.groupValues?.get(1)
+        val base = "https://docs.google.com/spreadsheets/d/$id"
+        val out = ArrayList<String>()
+        if (gid != null) out.add("$base/export?format=csv&gid=$gid")
+        out.add("$base/export?format=csv")
+        out.add("$base/gviz/tq?tqx=out:csv" + (if (gid != null) "&gid=$gid" else ""))
+        out.add("$base/gviz/tq?tqx=out:csv")
+        return out.distinct()
+    }
+
+    private fun get(url: String): Pair<Int, String> {
+        var u = url
+        repeat(5) {
+            val con = URL(u).openConnection() as HttpURLConnection
+            con.connectTimeout = 10000; con.readTimeout = 10000; con.instanceFollowRedirects = false
+            con.setRequestProperty("User-Agent", "Mozilla/5.0 (Android) freno")
+            val code = con.responseCode
+            if (code in 300..399) {
+                val loc = con.getHeaderField("Location") ?: return code to ""
+                u = URL(URL(u), loc).toString(); con.disconnect(); return@repeat
+            }
+            if (code != 200) { con.disconnect(); return code to "" }
+            return code to con.inputStream.bufferedReader(Charsets.UTF_8).readText()
+        }
+        return 310 to ""
     }
 
     fun refresh(c: Context, done: ((ok: Boolean, msg: String) -> Unit)? = null) {
         val app = c.applicationContext
-        val url = csvUrl(Store.sheetUrl(app))
-        if (url == null) { done?.invoke(false, "pegá el link de la planilla en ajustes"); return }
+        val urls = csvUrls(Store.sheetUrl(app))
+        if (urls.isEmpty()) { done?.invoke(false, "pegá el link de la planilla en ajustes"); return }
         if (busy) return
         busy = true
         Thread {
             var ok = false; var msg: String
             try {
-                val con = URL(url).openConnection() as HttpURLConnection
-                con.connectTimeout = 10000; con.readTimeout = 10000; con.instanceFollowRedirects = true
-                val code = con.responseCode
-                if (code != 200) throw Exception("la planilla respondió $code")
-                val text = con.inputStream.bufferedReader(Charsets.UTF_8).readText()
-                if (text.trimStart().startsWith("<")) throw Exception("la planilla no es pública: compartila como \"cualquier persona con el enlace\"")
+                var text: String? = null; var last = 0; var html = false
+                for (u in urls) {
+                    val (code, body) = get(u)
+                    last = code
+                    if (code != 200) continue
+                    if (body.trimStart().startsWith("<")) { html = true; continue }
+                    text = body; break
+                }
+                if (text == null) {
+                    if (html || last == 401 || last == 403) throw Exception("la planilla no es pública: compartila como \"cualquier persona con el enlace\"")
+                    if (last == 404) throw Exception("no encuentro la planilla: revisá el link en ajustes")
+                    throw Exception("la planilla respondió $last: revisá el link en ajustes")
+                }
                 val tasks = parse(text)
                 Store.saveSheet(app, tasks)
                 ok = true; msg = "${tasks.count { !it.done }} pendientes en la agenda"
