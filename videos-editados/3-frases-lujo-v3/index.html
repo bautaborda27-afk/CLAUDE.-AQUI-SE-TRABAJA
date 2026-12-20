@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="es" data-resolution="portrait">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=1080, height=1920" />
+<script src="assets/gsap.min.js"></script>
+<style>
+@font-face { font-family: "Corm"; src: url("assets/fonts/cormorant-garamond-latin-600-normal.woff2") format("woff2"); font-weight: 600; font-style: normal; font-display: block; }
+@font-face { font-family: "Corm"; src: url("assets/fonts/cormorant-garamond-latin-600-italic.woff2") format("woff2"); font-weight: 600; font-style: italic; font-display: block; }
+@font-face { font-family: "Corm"; src: url("assets/fonts/cormorant-garamond-latin-500-italic.woff2") format("woff2"); font-weight: 500; font-style: italic; font-display: block; }
+@font-face { font-family: "Manrope"; src: url("assets/fonts/manrope-latin-400-normal.woff2") format("woff2"); font-weight: 400; font-display: block; }
+@font-face { font-family: "Manrope"; src: url("assets/fonts/manrope-latin-600-normal.woff2") format("woff2"); font-weight: 600; font-display: block; }
+
+
+:root { --ivory: #F4EEE4; --gold: #DDBF86; --gold2: #E9CB8C; }
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { width: 1080px; height: 1920px; overflow: hidden; background: #000; }
+#root { position: relative; width: 1080px; height: 1920px; overflow: hidden; color: var(--ivory); }
+video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+#scrim { position: absolute; left: 0; right: 0; top: 0; height: 520px; background: linear-gradient(180deg, rgba(8,6,4,.38), rgba(8,6,4,0)); }
+.slot { position: absolute; left: 0; right: 0; bottom: 672px; text-align: center; }
+.card { display: inline-block; max-width: 1000px; padding: 24px 46px 28px; border-radius: 30px; text-align: center;
+  background: linear-gradient(180deg, rgba(28,22,15,.80), rgba(12,10,8,.90));
+  border: 1.5px solid rgba(221,191,134,.65);
+  box-shadow: 0 24px 70px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,240,210,.16);
+  backdrop-filter: blur(16px); }
+.kick { font-family: "Manrope"; font-weight: 600; font-size: 28px; letter-spacing: .3em; color: var(--gold);
+  display: flex; align-items: center; justify-content: center; gap: 16px; }
+.rule-s { display: inline-block; width: 40px; height: 1.5px; background: var(--gold); opacity: .8; }
+.big { font-family: "Corm"; font-weight: 600; font-size: 132px; line-height: .9; margin-top: 10px; }
+.it { font-family: "Corm"; font-style: italic; font-weight: 500; font-size: 72px; line-height: 1; margin-top: 2px; }
+.phrase { font-family: "Corm"; font-style: italic; font-weight: 600; font-size: 98px; line-height: 1.0; white-space: nowrap; }
+.w { display: inline-block; }
+.g, .g3 { background: linear-gradient(100deg, #E0BF82 0%, #F2DBA6 32%, #FFF6E0 50%, #F2DBA6 68%, #E0BF82 100%);
+  background-size: 260% 100%; background-position: 100% 0; -webkit-background-clip: text; background-clip: text;
+  color: transparent; padding: 0 .08em; }
+.rule { width: 240px; height: 2px; margin: 14px auto 12px; transform-origin: center;
+  background: linear-gradient(90deg, rgba(230,204,149,0), #E6CC95, rgba(230,204,149,0)); }
+.tr { font-family: "Manrope"; font-weight: 400; font-size: 34px; color: rgba(244,238,228,.88); letter-spacing: .02em; }
+.ln { font-family: "Corm"; font-style: italic; white-space: nowrap; }
+.ln.q { font-size: 54px; font-weight: 500; line-height: 1.12; }
+.ln.a { font-size: 60px; font-weight: 600; color: var(--gold2); line-height: 1.12; margin-top: 2px; }
+.ln.t { font-family: "Manrope"; font-style: normal; font-weight: 400; font-size: 28px; color: rgba(244,238,228,.82); margin-top: 8px; line-height: 1.3; white-space: normal; }
+.item { display: flex; align-items: baseline; justify-content: center; gap: 18px; }
+.num { font-family: "Manrope"; font-weight: 600; font-size: 28px; color: var(--gold); letter-spacing: .12em; }
+.ph { font-family: "Corm"; font-style: italic; font-weight: 600; font-size: 46px; line-height: 1.15; }
+.payoff { font-family: "Corm"; font-style: italic; font-weight: 600; font-size: 46px; color: var(--gold2); margin-top: 8px; }
+.ctarow { display: flex; align-items: center; justify-content: center; gap: 22px; }
+.bm path { fill: none; stroke: #E6CC95; stroke-width: 3; stroke-linejoin: round; stroke-dasharray: 100 120; stroke-dashoffset: 110; }
+.cbig { font-family: "Corm"; font-style: italic; font-weight: 600; font-size: 84px; line-height: 1; }
+.csub { font-family: "Manrope"; font-weight: 400; font-size: 30px; color: rgba(244,238,228,.86); margin-top: 12px; }
+.cap { position: absolute; left: 0; right: 0; bottom: 680px; text-align: center; }
+.capi { display: inline-block; max-width: 900px; font-family: "Manrope"; font-weight: 600; font-size: 46px; line-height: 1.25;
+  color: #F7F2EA; padding: 10px 26px 13px; border-radius: 18px; background: rgba(12,10,8,.52); text-shadow: 0 2px 10px rgba(0,0,0,.35); }
+.capi .en { font-family: "Corm"; font-style: italic; font-weight: 600; font-size: 60px; line-height: 1; }
+.capi .gold { color: #EDC97F; }
+.tag { position: absolute; left: 0; right: 0; top: 300px; text-align: center; }
+.tagi { display: inline-block; padding: 10px 26px; border-radius: 999px; background: rgba(12,10,8,.5);
+  border: 1px solid rgba(221,191,134,.5); font-family: "Manrope"; font-weight: 600; font-size: 28px; letter-spacing: .26em; color: rgba(244,238,228,.9); }
+.tagi b { color: var(--gold2); font-weight: 600; }
+
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="main" data-start="0" data-duration="73.800" data-width="1080" data-height="1920">
+<video id="base" class="clip" data-start="0" data-duration="73.800" data-track-index="0" src="assets/base.mp4" muted playsinline></video>
+<div id="scrim"></div>
+<div id="hook" class="clip slot" data-start="0.000" data-duration="7.367" data-track-index="2"><div class="card hk"><div class="kick"><span class="rule-s"></span>INGLÉS PARA LA VIDA REAL<span class="rule-s"></span></div><div class="big"><span class="g3">3</span> frases</div><div class="it">para ganar tiempo</div></div></div>
+<div id="h1" class="clip slot" data-start="10.573" data-duration="3.600" data-track-index="2"><div class="card hero"><div class="phrase"><span class="w">Let</span> <span class="w">me</span> <span class="w"><span class="g">think</span></span></div><div class="rule"></div><div class="tr">déjame pensarlo</div></div></div>
+<div id="e1" class="clip slot" data-start="16.140" data-duration="3.780" data-track-index="2"><div class="card ex"><div class="ln q" id="e1l0">— What do you want to eat?</div><div class="ln t" id="e1l1">¿Qué querés comer?</div><div class="ln a" id="e1l2">— Let me think…</div></div></div>
+<div id="h2" class="clip slot" data-start="26.800" data-duration="4.700" data-track-index="2"><div class="card hero"><div class="phrase"><span class="w">That's</span> <span class="w">a</span> <span class="w">good</span> <span class="w"><span class="g">question</span></span></div><div class="rule"></div><div class="tr">es una buena pregunta</div></div></div>
+<div id="e2" class="clip slot" data-start="33.373" data-duration="5.874" data-track-index="2"><div class="card ex"><div class="ln q" id="e2l0">— Why are you learning English?</div><div class="ln a" id="e2l1">— That's a good question.</div><div class="ln t" id="e2l2">¿Por qué estudiás inglés? Es una buena pregunta.</div></div></div>
+<div id="e2b" class="clip slot" data-start="42.627" data-duration="3.320" data-track-index="2"><div class="card ex"><div class="ln a" id="e2bl0">— For my job, mostly.</div><div class="ln t" id="e2bl1">por mi trabajo, principalmente</div></div></div>
+<div id="h3" class="clip slot" data-start="47.113" data-duration="3.860" data-track-index="2"><div class="card hero"><div class="phrase"><span class="w">Give</span> <span class="w">me</span> <span class="w">a</span> <span class="w"><span class="g">second</span></span></div><div class="rule"></div><div class="tr">dame un segundo</div></div></div>
+<div id="e3" class="clip slot" data-start="52.953" data-duration="2.434" data-track-index="2"><div class="card ex"><div class="ln q" id="e3l0">— Your booking number?</div><div class="ln a" id="e3l1">— Give me a second.</div></div></div>
+<div id="rc" class="clip slot" data-start="60.827" data-duration="5.900" data-track-index="2"><div class="card rcp"><div class="item" id="rci0"><span class="num">01</span><span class="ph">Let me think</span></div><div class="item" id="rci1"><span class="num">02</span><span class="ph">That's a good question</span></div><div class="item" id="rci2"><span class="num">03</span><span class="ph">Give me a second</span></div><div class="payoff" id="rcp">para ordenar tus ideas</div></div></div>
+<div id="cta" class="clip slot" data-start="71.250" data-duration="2.550" data-track-index="2"><div class="card ctac"><div class="ctarow"><svg class="bm" viewBox="0 0 48 64" width="46" height="62"><path id="bmp" d="M6 4 H42 V60 L24 46 L6 60 Z" pathLength="100"/></svg><span class="cbig">Guardá este video</span></div><div class="csub">y usá estas 3 frases en tu próxima conversación</div></div></div>
+<div id="tag1" class="clip tag" data-start="9.867" data-duration="10.053" data-track-index="3"><span class="tagi">FRASE <b>01</b> / 03</span></div>
+<div id="tag2" class="clip tag" data-start="25.880" data-duration="20.067" data-track-index="3"><span class="tagi">FRASE <b>02</b> / 03</span></div>
+<div id="tag3" class="clip tag" data-start="46.007" data-duration="9.380" data-track-index="3"><span class="tagi">FRASE <b>03</b> / 03</span></div>
+<div id="cap0" class="clip cap" data-start="7.413" data-duration="0.740" data-track-index="9"><span class="capi"><span class="gold">guardá</span> el video porque</span></div>
+<div id="cap1" class="clip cap" data-start="8.153" data-duration="0.660" data-track-index="9"><span class="capi">te van a servir</span></div>
+<div id="cap2" class="clip cap" data-start="8.813" data-duration="0.880" data-track-index="9"><span class="capi"><span class="gold">muchísimo</span></span></div>
+<div id="cap3" class="clip cap" data-start="9.827" data-duration="0.720" data-track-index="9"><span class="capi">La primera</span></div>
+<div id="cap4" class="clip cap" data-start="14.193" data-duration="0.800" data-track-index="9"><span class="capi">Por ejemplo</span></div>
+<div id="cap5" class="clip cap" data-start="15.073" data-duration="1.000" data-track-index="9"><span class="capi">alguien te pregunta</span></div>
+<div id="cap6" class="clip cap" data-start="19.940" data-duration="1.100" data-track-index="9"><span class="capi">y le agregas ese</span></div>
+<div id="cap7" class="clip cap" data-start="21.173" data-duration="0.500" data-track-index="9"><span class="capi">¿qué es lo que</span></div>
+<div id="cap8" class="clip cap" data-start="21.673" data-duration="0.480" data-track-index="9"><span class="capi">te va a dar</span></div>
+<div id="cap9" class="clip cap" data-start="22.153" data-duration="0.800" data-track-index="9"><span class="capi">ese pie?</span></div>
+<div id="cap10" class="clip cap" data-start="23.013" data-duration="1.500" data-track-index="9"><span class="capi">Y para sonar incluso</span></div>
+<div id="cap11" class="clip cap" data-start="24.513" data-duration="1.180" data-track-index="9"><span class="capi">como un <span class="gold">nativo</span></span></div>
+<div id="cap12" class="clip cap" data-start="25.840" data-duration="0.920" data-track-index="9"><span class="capi">El segundo</span></div>
+<div id="cap13" class="clip cap" data-start="31.520" data-duration="0.540" data-track-index="9"><span class="capi">ejemplo</span></div>
+<div id="cap14" class="clip cap" data-start="32.060" data-duration="1.240" data-track-index="9"><span class="capi">alguien te pregunta</span></div>
+<div id="cap15" class="clip cap" data-start="39.267" data-duration="1.000" data-track-index="9"><span class="capi">Y ahí continuás la</span></div>
+<div id="cap16" class="clip cap" data-start="40.267" data-duration="0.540" data-track-index="9"><span class="capi"><span class="gold">respuesta</span></span></div>
+<div id="cap17" class="clip cap" data-start="40.947" data-duration="0.520" data-track-index="9"><span class="capi">Por ejemplo</span></div>
+<div id="cap18" class="clip cap" data-start="41.467" data-duration="1.060" data-track-index="9"><span class="capi">le dirías</span></div>
+<div id="cap19" class="clip cap" data-start="45.967" data-duration="1.120" data-track-index="9"><span class="capi">Y la tercera</span></div>
+<div id="cap20" class="clip cap" data-start="50.993" data-duration="0.520" data-track-index="9"><span class="capi">Por ejemplo</span></div>
+<div id="cap21" class="clip cap" data-start="51.513" data-duration="1.320" data-track-index="9"><span class="capi">si alguien te diría</span></div>
+<div id="cap22" class="clip cap" data-start="55.407" data-duration="1.040" data-track-index="9"><span class="capi">y recordás cuál es</span></div>
+<div id="cap23" class="clip cap" data-start="56.447" data-duration="0.920" data-track-index="9"><span class="capi">el <span class="en">booking</span> <span class="en">number</span></span></div>
+<div id="cap24" class="clip cap" data-start="57.407" data-duration="0.920" data-track-index="9"><span class="capi">ese número de reserva</span></div>
+<div id="cap25" class="clip cap" data-start="58.327" data-duration="0.880" data-track-index="9"><span class="capi">que te está preguntando</span></div>
+<div id="cap26" class="clip cap" data-start="59.207" data-duration="0.640" data-track-index="9"><span class="capi">y ahí se lo</span></div>
+<div id="cap27" class="clip cap" data-start="59.847" data-duration="0.900" data-track-index="9"><span class="capi">decís</span></div>
+<div id="cap28" class="clip cap" data-start="66.747" data-duration="1.620" data-track-index="9"><span class="capi">darte minutos para</span></div>
+<div id="cap29" class="clip cap" data-start="68.367" data-duration="1.200" data-track-index="9"><span class="capi"><span class="gold">ordenar</span> esa <span class="gold">idea</span> que</span></div>
+<div id="cap30" class="clip cap" data-start="69.567" data-duration="1.180" data-track-index="9"><span class="capi">querés decir y decirla</span></div>
+<div id="cap31" class="clip cap" data-start="70.747" data-duration="0.380" data-track-index="9"><span class="capi"><span class="gold">bien</span></span></div>
+</div>
+<script>
+const tl = gsap.timeline({ paused: true });
+const B0 = "blur(0px)";
+function cardIn(sel, s, e) {
+  if (s > 0.01) {
+    tl.fromTo(sel + " .card", { opacity: 0, y: 40, scale: 0.96, filter: "blur(12px)" },
+      { opacity: 1, y: 0, scale: 1, filter: B0, duration: 0.6, ease: "expo.out" }, s);
+  }
+  tl.fromTo(sel + " .card", { opacity: 1, y: 0, scale: 1, filter: B0 },
+    { opacity: 0, y: -14, scale: 0.98, filter: "blur(10px)", duration: 0.28, ease: "power2.in", immediateRender: false }, e - 0.28);
+}
+function tagIn(sel, s, e) {
+  tl.fromTo(sel, { opacity: 0, y: -12 }, { opacity: 1, y: 0, duration: 0.5, ease: "expo.out" }, s);
+  tl.fromTo(sel, { opacity: 1 }, { opacity: 0, duration: 0.25, ease: "power2.in", immediateRender: false }, e - 0.25);
+}
+function ctaAnim(s) {
+  tl.fromTo("#bmp", { strokeDashoffset: 110 }, { strokeDashoffset: 0, duration: 0.9, ease: "power2.inOut", autoRound: false }, s + 0.25);
+  tl.fromTo("#cta .csub", { opacity: 0, filter: "blur(6px)" }, { opacity: 1, filter: B0, duration: 0.5, ease: "power2.out" }, s + 0.6);
+}
+tl.fromTo("#hook .g3", { backgroundPosition: "100% 0" }, { backgroundPosition: "0% 0", duration: 1.4, ease: "power2.inOut" }, 0.25);
+function lineIn(sel, t) {
+  tl.fromTo(sel, { opacity: 0, y: 14, filter: "blur(8px)" }, { opacity: 1, y: 0, filter: B0, duration: 0.45, ease: "expo.out" }, t);
+}
+
+function capIn(sel, s, e) {
+  tl.fromTo(sel, { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: 0.16, ease: "power3.out" }, s);
+  tl.fromTo(sel, { opacity: 1 }, { opacity: 0, duration: 0.1, ease: "power2.in", immediateRender: false }, e - 0.1);
+}
+
+function heroAnim(sel, s, trT) {
+  tl.fromTo(sel + " .phrase .w", { opacity: 0, y: 22, filter: "blur(9px)" },
+    { opacity: 1, y: 0, filter: B0, duration: 0.5, ease: "expo.out", stagger: 0.09 }, s + 0.1);
+  tl.fromTo(sel + " .g", { backgroundPosition: "100% 0" }, { backgroundPosition: "0% 0", duration: 1.2, ease: "power2.inOut" }, s + 0.5);
+  tl.fromTo(sel + " .rule", { scaleX: 0 }, { scaleX: 1, duration: 0.8, ease: "expo.out" }, s + 0.4);
+  tl.fromTo(sel + " .tr", { opacity: 0, filter: "blur(6px)" }, { opacity: 1, filter: B0, duration: 0.4, ease: "power2.out" }, Math.max(trT, s + 0.5));
+}
+
+capIn("#cap0 .capi",7.413,8.153);
+capIn("#cap1 .capi",8.153,8.813);
+capIn("#cap2 .capi",8.813,9.693);
+capIn("#cap3 .capi",9.827,10.547);
+capIn("#cap4 .capi",14.193,14.993);
+capIn("#cap5 .capi",15.073,16.073);
+capIn("#cap6 .capi",19.940,21.040);
+capIn("#cap7 .capi",21.173,21.673);
+capIn("#cap8 .capi",21.673,22.153);
+capIn("#cap9 .capi",22.153,22.953);
+capIn("#cap10 .capi",23.013,24.513);
+capIn("#cap11 .capi",24.513,25.693);
+capIn("#cap12 .capi",25.840,26.760);
+capIn("#cap13 .capi",31.520,32.060);
+capIn("#cap14 .capi",32.060,33.300);
+capIn("#cap15 .capi",39.267,40.267);
+capIn("#cap16 .capi",40.267,40.807);
+capIn("#cap17 .capi",40.947,41.467);
+capIn("#cap18 .capi",41.467,42.527);
+capIn("#cap19 .capi",45.967,47.087);
+capIn("#cap20 .capi",50.993,51.513);
+capIn("#cap21 .capi",51.513,52.833);
+capIn("#cap22 .capi",55.407,56.447);
+capIn("#cap23 .capi",56.447,57.367);
+capIn("#cap24 .capi",57.407,58.327);
+capIn("#cap25 .capi",58.327,59.207);
+capIn("#cap26 .capi",59.207,59.847);
+capIn("#cap27 .capi",59.847,60.747);
+capIn("#cap28 .capi",66.747,68.367);
+capIn("#cap29 .capi",68.367,69.567);
+capIn("#cap30 .capi",69.567,70.747);
+capIn("#cap31 .capi",70.747,71.127);
+cardIn("#hook",0.000,7.367);
+cardIn("#h1",10.573,14.173);
+heroAnim("#h1",10.573,12.873);
+cardIn("#e1",16.140,19.920);
+lineIn("#e1l0",16.290);
+lineIn("#e1l1",17.800);
+lineIn("#e1l2",18.740);
+cardIn("#h2",26.800,31.500);
+heroAnim("#h2",26.800,30.220);
+cardIn("#e2",33.373,39.247);
+lineIn("#e2l0",33.523);
+lineIn("#e2l1",35.193);
+lineIn("#e2l2",36.593);
+cardIn("#e2b",42.627,45.947);
+lineIn("#e2bl0",42.777);
+lineIn("#e2bl1",44.127);
+cardIn("#h3",47.113,50.973);
+heroAnim("#h3",47.113,50.073);
+cardIn("#e3",52.953,55.387);
+lineIn("#e3l0",53.103);
+lineIn("#e3l1",54.247);
+cardIn("#rc",60.827,66.727);
+lineIn("#rci0",61.127);
+lineIn("#rci1",61.577);
+lineIn("#rci2",62.027);
+lineIn("#rcp",65.507);
+cardIn("#cta",71.250,73.800);
+ctaAnim(71.250);
+tagIn("#tag1 .tagi",9.867,19.920);
+tagIn("#tag2 .tagi",25.880,45.947);
+tagIn("#tag3 .tagi",46.007,55.387);
+window.__timelines["main"] = tl;
+</script>
+</body>
+</html>
