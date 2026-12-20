@@ -1,7 +1,8 @@
 """Edición "de lujo": Desert vs Dessert (IMG_5507 + IMG_5538 + IMG_5570).
 
-Jerarquía (misma línea que "3 frases ... de lujo"):
-  * Llamativo (modo editorial: video en marco con filete dorado, texto grande arriba):
+Video SIEMPRE a pantalla completa (pedido del usuario: "se tiene que ver todo el video").
+Jerarquía:
+  * Llamativo (texto grande abajo, sobre la remera negra, con velo oscuro inferior):
     gancho/portada, cómo se escriben (1 S / 2 S), DEZ-ert, di-ZERT, repaso final y CTA.
   * Sutil: el resto a pantalla completa con subtítulos chicos (Manrope), palabras clave en dorado.
 Paleta: marfil #F4EEE4, dorado champán #DDBF86, negro cálido #0E0C0A.
@@ -21,7 +22,7 @@ def load(name, src, t0, t1):
     return [dict(x, src=src) for x in ws if x["s"] >= t0 - 1e-6 and x["e"] <= t1 + 1e-6]
 
 words = (load("IMG_5507", "n5507.mov", 0, 2.2) + load("IMG_5538", "n5538.mov", 0, 9.5)
-         + load("IMG_5570", "n5570.mov", 1.3, 45.3) + load("IMG_5570", "n5570.mov", 49.0, 63.2))
+         + load("IMG_5570", "n5570.mov", 1.3, 63.2))
 
 chunks, cur = [], [words[0]]
 for a, b in zip(words, words[1:]):
@@ -207,7 +208,7 @@ js.append(f'lineIn("#rci0",{rc + 0.25:.3f}); lineIn("#rci1",{rc + 0.7:.3f}); lin
 sfx += [("tick", rc + 0.23), ("tick", rc + 0.68), ("shimmer", max(rc_g, rc + 1.3))]
 
 for k, (a, b) in enumerate(MODES):
-    js.append(f'modeIn({a:.3f},{1 if k == 0 else 0});')
+    js.append(f'modeIn({a:.3f},{1 if k == 0 else 0});')  # ahora: solo velo inferior, video siempre completo
     js.append(f'modeOut({b:.3f});')
     if k: sfx.append(("whoosh", a - 0.45))
     sfx.append(("whoosh", b - 0.3))
@@ -237,10 +238,8 @@ page = f'''<!doctype html>
 </head>
 <body>
 <div id="root" data-composition-id="main" data-start="0" data-duration="{DUR:.3f}" data-width="1080" data-height="1920">
-<video id="bgv" class="clip" data-start="0" data-duration="{DUR:.3f}" data-track-index="0" src="assets/bg.mp4" muted playsinline></video>
-<div id="bgdim"></div>
 <div id="cam"><video id="base" class="clip" data-start="0" data-duration="{DUR:.3f}" data-track-index="1" src="assets/base.mp4" muted playsinline></video></div>
-<div id="frame"></div>
+<div id="scrim"></div>
 {chr(10).join(blocks)}
 {chr(10).join(cap_html)}
 </div>

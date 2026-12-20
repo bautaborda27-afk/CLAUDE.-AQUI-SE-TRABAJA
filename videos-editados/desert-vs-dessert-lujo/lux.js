@@ -1,20 +1,11 @@
 const tl = gsap.timeline({ paused: true });
 const B0 = "blur(0px)";
-const SHRUNK = { scale: 0.62, y: -40, clipPath: "inset(0px round 46px)" };
-const FULL = { scale: 1, y: 0, clipPath: "inset(0px round 0px)" };
-gsap.set("#cam", SHRUNK); gsap.set("#frame", { opacity: 1 });
 function modeIn(a, instant) {
-  if (instant) {
-    tl.set("#cam", SHRUNK, 0);
-    tl.set("#frame", { opacity: 1 }, 0);
-    return;
-  }
-  tl.fromTo("#cam", FULL, Object.assign({}, SHRUNK, { duration: 0.65, ease: "power3.inOut", immediateRender: false }), a - 0.5);
-  tl.fromTo("#frame", { opacity: 0 }, { opacity: 1, duration: 0.35, ease: "power2.out", immediateRender: false }, a + 0.1);
+  if (instant) { tl.set("#scrim", { opacity: 1 }, 0); return; }
+  tl.fromTo("#scrim", { opacity: 0 }, { opacity: 1, duration: 0.45, ease: "power2.out", immediateRender: false }, a - 0.15);
 }
 function modeOut(b) {
-  tl.fromTo("#frame", { opacity: 1 }, { opacity: 0, duration: 0.2, ease: "power2.in", immediateRender: false }, b - 0.35);
-  tl.fromTo("#cam", SHRUNK, Object.assign({}, FULL, { duration: 0.6, ease: "power3.inOut", immediateRender: false }), b - 0.3);
+  tl.fromTo("#scrim", { opacity: 1 }, { opacity: 0, duration: 0.4, ease: "power2.inOut", immediateRender: false }, b - 0.2);
 }
 function blockIn(sel, s, e) {
   if (s > 0.01) {
