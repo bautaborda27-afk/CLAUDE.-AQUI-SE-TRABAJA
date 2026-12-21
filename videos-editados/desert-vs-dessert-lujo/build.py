@@ -1,8 +1,7 @@
 """Edición "de lujo": Desert vs Dessert (IMG_5507 + IMG_5538 + IMG_5570).
 
-Video SIEMPRE a pantalla completa (pedido del usuario: "se tiene que ver todo el video").
-Jerarquía:
-  * Llamativo (texto grande abajo, sobre la remera negra, con velo oscuro inferior):
+Jerarquía (misma línea que "3 frases ... de lujo"):
+  * Llamativo (modo editorial: video en marco con filete dorado, texto grande arriba):
     gancho/portada, cómo se escriben (1 S / 2 S), DEZ-ert, di-ZERT, repaso final y CTA.
   * Sutil: el resto a pantalla completa con subtítulos chicos (Manrope), palabras clave en dorado.
 Paleta: marfil #F4EEE4, dorado champán #DDBF86, negro cálido #0E0C0A.
@@ -39,6 +38,12 @@ for x, y in zip(pieces, pieces[1:]):
 # el clip del gancho termina en 2.2 s
 for p in pieces:
     if p["src"] == "n5507.mov": p["b"] = min(p["b"], 2.19)
+# cortes en la grilla de cuadros (30 fps): cada pieza tiene un número entero de cuadros
+# y su audio dura exactamente lo mismo -> sin deriva de sincronía al concatenar
+FPS = 30
+for p in pieces:
+    p["a"] = round(p["a"] * FPS) / FPS
+    p["b"] = round(p["b"] * FPS) / FPS
 
 # zoom alterno en cada corte (anclado abajo: la cara sube y queda lugar arriba)
 for i, p in enumerate(pieces):
@@ -60,7 +65,8 @@ for i, p in enumerate(pieces):
     out = f"{W}/lx{i:02d}.mov"
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", f"{p['a']:.3f}", "-i", f"{W}/{p['src']}", "-t", f"{d:.3f}",
                     "-vf", fr + GRADE + ",format=yuv420p",
-                    "-af", f"afade=t=in:d=0.012,afade=t=out:st={max(0, d-0.02):.3f}:d=0.02",
+                    "-frames:v", str(round(d * FPS)),
+                    "-af", f"apad=whole_dur={d:.6f},atrim=0:{d:.6f},afade=t=in:d=0.012,afade=t=out:st={max(0, d-0.02):.3f}:d=0.02",
                     "-c:v", "libx264", "-crf", "14", "-preset", "fast", "-r", "30",
                     "-c:a", "pcm_s16le", "-ar", "48000", "-ac", "2", out], check=True)
     parts.append(out)
@@ -199,8 +205,7 @@ pron("d2", d2 - 0.1, d2_end, 2, "POSTRE", "Dessert", ["di", "ZERT"], 1, "/dɪˈz
      'acento en la <b>2ª</b> sílaba', d2_st, d2_reps, 4)
 
 # ---- repaso
-items = "".join(f'<div class="item" id="rci{k}"><span class="num">0{k+1}</span><span class="ph">{w}</span>'
-                f'<span class="pr">{p}</span><span class="mn">{m}</span></div>'
+items = "".join(f'<div class="item" id="rci{k}"><div class="ph">{w}</div><div class="pr">{p} <span class="mn">· {m}</span></div></div>'
                 for k, (w, p, m) in enumerate([("Desert", "DEZ-ert", "desierto"), ("Dessert", "di-ZERT", "postre")]))
 block("rc", rc - 0.1, rc_end + 0.2, KICK("TU REPASO") + items +
       '<div class="payoff" id="rcp">guardalo y practicá</div>', 5)

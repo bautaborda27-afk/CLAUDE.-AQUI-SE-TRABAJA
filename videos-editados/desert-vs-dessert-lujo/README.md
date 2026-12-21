@@ -20,8 +20,11 @@ Momentos llamativos:
 4. Repaso final + CTA "Guardá este video".
 
 Cortes: silencios > 0,4 s eliminados; se mantienen las 7 repeticiones de "dessert".
+Los cortes caen en la grilla de cuadros (30 fps) y cada pieza tiene audio de la misma duración
+exacta, así no se acumula desfase al concatenar (la v1 terminaba con el audio ~0,18 s corrido).
+Las palabras principales (Desert / Dessert) van centradas; la traducción cuelga a la derecha.
 
 Regenerar (scripts esperan `work/`, `lux/` y `sfx/` en el scratchpad de la sesión):
 tono HDR→SDR de los clips a `work/n55xx.mov`, `python3 build.py`, `hyperframes render -q delivery`
-dentro de `lux/`, `python3 mix.py`, y mux de video + `lux_mix.wav`.
+dentro de `lux/`, `python3 mix.py` y `bash mux.sh`.
 Fuentes, GSAP y SFX: los mismos de `3-frases-lujo` (rama claude/dreamy-cerf-bl3x1o).
