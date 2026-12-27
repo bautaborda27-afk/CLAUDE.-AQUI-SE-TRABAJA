@@ -2,6 +2,8 @@
 
 **Salida:** `axis-sorteo-2027.mp4` (con música) y `axis-sorteo-2027-sin-musica.mp4` (voz y efectos), 1080x1920, 30 fps, 25,1 s, h264, audio a -14 LUFS. Portada: `portada.png`. Texto: `copy.md`.
 
+**Para subir a Instagram:** `axis-sorteo-2027-HQ.mp4` y `axis-sorteo-2027-HQ-sin-musica.mp4` (24 Mbps, 77 MB). Los otros dos son versiones livianas (6,5 Mbps, 21 MB) para mandar por chat.
+
 ## Corte
 | Tiempo | Toma original | Dice | En pantalla |
 |---|---|---|---|
