@@ -190,7 +190,7 @@ fun TaskEditorScreen(
                 )
             }
 
-            SectionTitle("Duración estimada")
+            SectionTitle("Duración estimada en minutos")
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf(15, 30, 40, 60, 90, 120).forEach { option ->
                     Choice("$option", minutes == option.toString()) {

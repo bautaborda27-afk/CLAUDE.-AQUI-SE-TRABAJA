@@ -38,6 +38,7 @@ interface JourneyDao {
     @Query("SELECT * FROM task_instances WHERE date = :date ORDER BY sortOrder, id")
     fun instancesOn(date: LocalDate): Flow<List<InstanceEntity>>
     @Query("SELECT * FROM task_instances WHERE taskId = :taskId") suspend fun instancesOf(taskId: Long): List<InstanceEntity>
+    @Query("SELECT date FROM task_instances WHERE id = :id") suspend fun instanceDate(id: Long): LocalDate?
     @Insert(onConflict = OnConflictStrategy.IGNORE) suspend fun insertInstances(list: List<InstanceEntity>): List<Long>
     @Update suspend fun updateInstance(instance: InstanceEntity)
     @Query("DELETE FROM task_instances WHERE id = :id") suspend fun deleteInstance(id: Long)

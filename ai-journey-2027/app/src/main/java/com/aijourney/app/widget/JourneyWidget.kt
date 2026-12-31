@@ -82,7 +82,7 @@ class ToggleTaskAction : ActionCallback {
         // La casilla informa su nuevo estado; el resto de la fila lo pide con [Desired].
         val checked = parameters[ToggleableStateKey] ?: parameters[Desired] ?: return
         // El repositorio guarda el cambio y después actualiza todos los widgets colocados.
-        context.journey.repository.setCompleted(instanceId, checked)
+        context.journey.repository.setCompletedFromWidget(instanceId, checked)
     }
 
     companion object {

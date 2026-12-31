@@ -104,6 +104,15 @@ class JourneyRepository(
         onRoutineChanged()
     }
 
+    /**
+     * Para el widget. Si el teléfono demoró el cambio de día y todavía muestra ayer, tocar
+     * una casilla no modifica el historial: solo lo pone al día.
+     */
+    suspend fun setCompletedFromWidget(instanceId: Long, completed: Boolean) {
+        rollToToday()
+        if (dao.instanceDate(instanceId) == today.value) setCompleted(instanceId, completed) else onRoutineChanged()
+    }
+
     suspend fun setInstanceDetails(instanceId: Long, spentMinutes: Int?, note: String) {
         dao.setDetails(instanceId, spentMinutes, note.trim())
         onRoutineChanged()

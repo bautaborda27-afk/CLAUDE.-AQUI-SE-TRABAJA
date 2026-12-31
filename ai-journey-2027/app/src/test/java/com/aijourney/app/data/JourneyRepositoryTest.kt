@@ -90,6 +90,19 @@ class JourneyRepositoryTest {
     }
 
     @Test
+    fun `tocar un widget que quedo en ayer lo pone al dia sin cambiar el historial`() = runBlocking<Unit> {
+        val yesterday = today().items.first()
+        nextDay()
+        val before = widgetUpdates
+        repository.setCompletedFromWidget(yesterday.id, true)
+        assertFalse(all().first { it.id == yesterday.id }.isDone)
+        assertEquals(clock.date, today().date)
+        assertEquals(before + 1, widgetUpdates)
+        repository.setCompletedFromWidget(today().items.first().id, true)
+        assertEquals(1, today().progress.completed)
+    }
+
+    @Test
     fun `si no se abre la app varios dias se generan todos los que faltan`() = runBlocking<Unit> {
         nextDay(5)
         repository.rollToToday()

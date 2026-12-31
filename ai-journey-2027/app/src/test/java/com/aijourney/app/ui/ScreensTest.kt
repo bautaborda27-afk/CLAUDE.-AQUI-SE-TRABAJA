@@ -20,9 +20,13 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import com.aijourney.app.MainActivity
 import com.aijourney.app.SampleData
+import com.aijourney.app.data.JourneyRepository
 import com.aijourney.app.journey
 import com.aijourney.core.Percent
 import java.io.File
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -39,8 +43,6 @@ class ScreensTest {
     @get:Rule
     val ui = createAndroidComposeRule<MainActivity>()
 
-    private val repository get() = ui.activity.journey.repository
-
     private fun waitForText(text: String) = ui.waitUntil(10_000) { ui.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty() }
 
     private fun shot(name: String) {
@@ -53,7 +55,18 @@ class ScreensTest {
         }
     }
 
-    private fun loadSample() = runBlocking { repository.importBackup(SampleData.backup().toJson()) }
+    /**
+     * Espera sin bloquear el hilo principal: Room vuelve a él para seguir una transacción
+     * que empezó ahí, y con runBlocking quedarían esperándose.
+     */
+    private fun <T> await(block: suspend (JourneyRepository) -> T): T {
+        val repository = ui.activity.journey.repository
+        val result = CoroutineScope(Dispatchers.IO).async { block(repository) }
+        ui.waitUntil(20_000) { result.isCompleted }
+        return runBlocking { result.await() }
+    }
+
+    private fun loadSample() = await { it.importBackup(SampleData.backup().toJson()) }
 
     @Test
     fun `la primera vez muestra la rutina sin avances y se puede marcar`() {
@@ -63,7 +76,7 @@ class ScreensTest {
         ui.onNode(hasContentDescription("Inglés") and isToggleable()).assertIsOff().performClick()
         waitForText("Completadas · 1")
         ui.onNode(hasContentDescription("Inglés") and isToggleable()).assertIsOn()
-        assertEquals(1, runBlocking { repository.todayRoutine.first().progress.completed })
+        assertEquals(1, await { it.todayRoutine.first().progress.completed })
     }
 
     @Test
@@ -92,7 +105,7 @@ class ScreensTest {
         ui.onNodeWithText("Diaria").performClick()
         ui.onNodeWithText("Crear tarea").performClick()
         waitForText("Todas las tareas")
-        ui.waitUntil(10_000) { runBlocking { repository.tasks.first().size } == 5 }
+        await { it.tasks.first { list -> list.size == 5 } }
         // Es diaria: aparece hoy mismo y en la lista completa.
         waitForText("Repasar vocabulario")
         ui.onNodeWithText("Todas las tareas").performClick()
@@ -121,7 +134,7 @@ class ScreensTest {
         ui.onNodeWithText("Estadísticas").performClick()
         waitForText("Evolución")
         // Mismo porcentaje que Inicio y el widget: 1 de 3 (o 1 de 2 si hoy no toca otra tarea).
-        val day = runBlocking { repository.todayRoutine.first().progress }
+        val day = await { it.todayRoutine.first().progress }
         ui.onNodeWithText("${Percent.whole(day.ratio)} %").assertExists()
         shot("stats-day")
         ui.onNodeWithText("Semanal").performClick()

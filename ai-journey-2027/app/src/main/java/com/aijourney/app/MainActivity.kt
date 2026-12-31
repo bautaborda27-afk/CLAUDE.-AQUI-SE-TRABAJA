@@ -7,7 +7,6 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
-import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.aijourney.app.ui.JourneyApp
@@ -30,6 +29,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
-        lifecycleScope.launch { journey.refreshDay() }
+        // Con el alcance de la app: termina aunque se cierre la pantalla y no ocupa el hilo principal.
+        journey.scope.launch { journey.refreshDay() }
     }
 }
