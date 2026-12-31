@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">AI Journey 2027</string>
+    <string name="widget_compact_name">Rutina de hoy, compacto</string>
+    <string name="widget_large_name">Rutina de hoy, grande</string>
+    <string name="widget_description">Marcá tus tareas de hoy sin abrir la app.</string>
+</resources>
