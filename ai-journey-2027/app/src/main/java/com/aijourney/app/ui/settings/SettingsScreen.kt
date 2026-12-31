@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -72,7 +71,7 @@ fun SettingsScreen(viewModel: JourneyViewModel, onBack: () -> Unit) {
 
     Column(Modifier.fillMaxSize()) {
         ScreenHeader("Configuración", onBack = onBack)
-        Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = ScreenPadding).padding(bottom = 24.dp).navigationBarsPadding()) {
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = ScreenPadding).padding(bottom = 24.dp)) {
             SectionTitle("Widget", Modifier.padding(top = 0.dp))
             Body("Mostrá la rutina de hoy en la pantalla de inicio y marcá tareas sin abrir la app. Para pasar de un tamaño al otro, mantenelo presionado y arrastrá los bordes.")
             QuietButton("Agregar widget compacto", FlushStart, icon = R.drawable.ic_add) { addWidget(large = false) }

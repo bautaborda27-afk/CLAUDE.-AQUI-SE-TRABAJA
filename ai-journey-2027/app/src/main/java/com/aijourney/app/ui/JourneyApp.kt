@@ -9,11 +9,14 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.HorizontalDivider
@@ -89,12 +92,16 @@ fun JourneyApp(viewModel: JourneyViewModel) {
         Scaffold(
             containerColor = Ink.Background,
             contentWindowInsets = WindowInsets(0),
-            bottomBar = { if (section != null) BottomBar(section) { nav.openSection(it.route) } },
+            bottomBar = {
+                // Sin barra de secciones, igual se reserva el lugar de los botones del sistema.
+                if (section != null) BottomBar(section) { nav.openSection(it.route) }
+                else Spacer(Modifier.fillMaxWidth().windowInsetsBottomHeight(WindowInsets.navigationBars))
+            },
         ) { insets ->
             NavHost(
                 navController = nav,
                 startDestination = Section.HOME.route,
-                modifier = Modifier.fillMaxSize().padding(insets),
+                modifier = Modifier.fillMaxSize().padding(insets).consumeWindowInsets(insets),
                 enterTransition = { EnterTransition.None },
                 exitTransition = { ExitTransition.None },
             ) {
