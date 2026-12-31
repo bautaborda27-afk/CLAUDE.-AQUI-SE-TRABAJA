@@ -101,6 +101,7 @@ Algunos fabricantes (Xiaomi, Huawei, Oppo, a veces Samsung) frenan las apps en s
 - Los datos están solo en el teléfono. Usá **Configuración → Guardar copia** antes de cambiarlo o desinstalar la app.
 - No hay sincronización entre dispositivos ni recordatorios con notificaciones.
 - Con más tareas de las que entran, la lista del widget se desplaza.
+- En Android 8 a 11 la barra de progreso del widget usa los colores del sistema: esas versiones no dejan cambiarlos.
 - Si se publicara en Play Store, Google pediría justificar el permiso de alarma exacta (`USE_EXACT_ALARM`).
 
 ## Estructura
@@ -113,7 +114,7 @@ app/
   ui/       Pantallas en Compose
 ```
 
-Las pruebas de `app` corren sin teléfono, con Robolectric. `WidgetEndToEndTest` toca las casillas del widget y verifica la base de datos. `ScreensTest` y `WidgetRenderTest` dejan imágenes de cada pantalla en `app/build/screens`.
+Las pruebas de `app` corren sin teléfono, con Robolectric. `WidgetEndToEndTest` toca las filas del widget y verifica la base de datos. `WidgetRenderTest` lo dibuja en versiones de Android de la 8 a la 16. `ScreensTest` y `WidgetRenderTest` dejan imágenes de cada pantalla en `app/build/screens`.
 
 ## Créditos
 

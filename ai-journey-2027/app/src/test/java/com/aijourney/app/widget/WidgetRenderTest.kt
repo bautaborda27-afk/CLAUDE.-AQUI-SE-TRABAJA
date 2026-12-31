@@ -3,12 +3,11 @@ package com.aijourney.app.widget
 import android.annotation.SuppressLint
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.os.Build
 import android.view.View
 import android.view.View.MeasureSpec.EXACTLY
-import android.view.ViewGroup
-import android.widget.CheckBox
 import android.widget.FrameLayout
-import android.widget.TextView
+import android.widget.RemoteViews
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.glance.appwidget.ExperimentalGlanceRemoteViewsApi
@@ -22,6 +21,7 @@ import java.io.File
 import java.time.LocalDate
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -48,28 +48,61 @@ class WidgetRenderTest {
         })
     }
 
-    private fun render(name: String, width: Int, height: Int, routine: DayRoutine): List<View> = runBlocking {
-        val views = GlanceRemoteViews().compose(context, DpSize(width.dp, height.dp)) {
+    private fun remoteViews(width: Int, height: Int, routine: DayRoutine): RemoteViews = runBlocking {
+        GlanceRemoteViews().compose(context, DpSize(width.dp, height.dp)) {
             RoutineContent(routine, androidx.compose.ui.graphics.Color(0xFF9CC9E8))
         }.remoteViews
+    }
+
+    private fun render(name: String, width: Int, height: Int, routine: DayRoutine): List<View> {
+        val views = remoteViews(width, height, routine)
         val density = context.resources.displayMetrics.density
         val (w, h) = (width * density).toInt() to (height * density).toInt()
         val root = FrameLayout(context)
         root.addView(views.apply(context, root), FrameLayout.LayoutParams(w, h))
         root.measure(View.MeasureSpec.makeMeasureSpec(w, EXACTLY), View.MeasureSpec.makeMeasureSpec(h, EXACTLY))
         root.layout(0, 0, w, h)
-        // En la pantalla de inicio esto ocurre al agregar la vista a la ventana.
-        root.jumpDrawablesToCurrentState()
         val bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         root.draw(Canvas(bitmap))
         File("build/screens").apply { mkdirs() }.resolve("widget-$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
-        root.descendants()
+        return root.descendants()
     }
 
-    private fun View.descendants(): List<View> =
-        listOf(this) + ((this as? ViewGroup)?.let { g -> (0 until g.childCount).flatMap { g.getChildAt(it).descendants() } } ?: emptyList())
+    @Test
+    @Config(sdk = [26, 28, 31, 33, 34, 35, 36])
+    fun `cada fila muestra su propio texto en todas las versiones de Android`() {
+        listOf("large" to 380, "compact" to 180).forEach { (name, height) ->
+            val rows = render("$name-api${Build.VERSION.SDK_INT}", 350, height, routine(done = 1, count = 3)).taskRows()
+            val english = if (name == "large") "Inglés — 40 minutos" else "Inglés · 40 min"
+            assertEquals(listOf(english, "Programación", "Matemática"), rows.map { it.text })
+            assertEquals(listOf(true, false, false), rows.map { it.isDone })
+        }
+    }
 
-    private fun List<View>.texts() = filterIsInstance<TextView>().map { it.text.toString() }
+    /**
+     * En un Samsung, los textos de las casillas de Glance se escribían todos en la primera fila.
+     * Pasaba con las piezas armadas con `ViewStub`; desde Android 13 el resto ya no los usa.
+     */
+    @Test
+    @Config(sdk = [33, 34, 35, 36])
+    fun `el widget no depende de ViewStub`() {
+        listOf(380, 180).forEach { height ->
+            val methods = remoteViews(350, height, routine(done = 1, count = 3)).reflectedMethods()
+            assertTrue("No se pudieron leer las acciones", "setText" in methods)
+            assertFalse("Usa ViewStub: $methods", "setInflatedId" in methods || "setLayoutResource" in methods)
+        }
+    }
+
+    /** Nombres de los métodos que el launcher va a llamar sobre las vistas del widget. */
+    private fun RemoteViews.reflectedMethods(): Set<String> {
+        val actions = RemoteViews::class.java.getDeclaredField("mActions").apply { isAccessible = true }.get(this) as? List<*>
+        return actions.orEmpty().filterNotNull().mapNotNull { action ->
+            generateSequence<Class<*>>(action.javaClass) { it.superclass }
+                .flatMap { it.declaredFields.asSequence() }
+                .firstOrNull { it.name == "mMethodName" || it.name == "methodName" }
+                ?.apply { isAccessible = true }?.get(action) as? String
+        }.toSet()
+    }
 
     @Test
     fun `grande muestra todo lo pedido`() {
@@ -77,7 +110,7 @@ class WidgetRenderTest {
         val texts = views.texts()
         listOf("AI JOURNEY 2027", "MI RUTINA DE HOY", "2 de 4 completadas", "50 %", "Inglés — 40 minutos", "Programación", "Matemática", "Proyecto IA — 90 minutos")
             .forEach { assertTrue("Falta $it en $texts", it in texts) }
-        assertEquals(listOf(true, true, false, false), views.filterIsInstance<CheckBox>().map { it.isChecked })
+        assertEquals(listOf(true, true, false, false), views.taskRows().map { it.isDone })
     }
 
     @Test
@@ -98,6 +131,6 @@ class WidgetRenderTest {
         render("preview-large", 350, 336, routine(done = 2))
         render("preview-compact", 270, 190, routine(done = 1, count = 3))
         // Altura intermedia: con cuatro tareas usa el compacto para que se vean todas sin desplazar.
-        assertEquals(4, render("full", 350, 300, routine(done = 4)).filterIsInstance<CheckBox>().size)
+        assertEquals(4, render("full", 350, 300, routine(done = 4)).taskRows().size)
     }
 }

@@ -10,21 +10,20 @@ import androidx.compose.ui.unit.coerceIn
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.max
 import androidx.compose.ui.unit.sp
+import androidx.glance.ColorFilter
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
+import androidx.glance.Image
 import androidx.glance.ImageProvider
 import androidx.glance.LocalSize
 import androidx.glance.action.ActionParameters
 import androidx.glance.action.actionParametersOf
 import androidx.glance.action.actionStartActivity
 import androidx.glance.action.clickable
-import androidx.glance.appwidget.CheckBox
-import androidx.glance.appwidget.CheckboxDefaults
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.LinearProgressIndicator
 import androidx.glance.appwidget.SizeMode
 import androidx.glance.appwidget.action.ActionCallback
-import androidx.glance.appwidget.action.ToggleableStateKey
 import androidx.glance.appwidget.action.actionRunCallback
 import androidx.glance.appwidget.appWidgetBackground
 import androidx.glance.appwidget.lazy.LazyColumn
@@ -40,6 +39,8 @@ import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.height
 import androidx.glance.layout.padding
+import androidx.glance.layout.size
+import androidx.glance.layout.width
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextDecoration
@@ -79,8 +80,7 @@ class JourneyWidget : GlanceAppWidget() {
 class ToggleTaskAction : ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
         val instanceId = parameters[InstanceId] ?: return
-        // La casilla informa su nuevo estado; el resto de la fila lo pide con [Desired].
-        val checked = parameters[ToggleableStateKey] ?: parameters[Desired] ?: return
+        val checked = parameters[Desired] ?: return
         // El repositorio guarda el cambio y después actualiza todos los widgets colocados.
         context.journey.repository.setCompletedFromWidget(instanceId, checked)
     }
@@ -103,8 +103,6 @@ private val LargeAlwaysHeight = 340.dp
 private val LargeHeaderHeight = 124.dp
 private val LargePadding = 18.dp
 private val LargeMinRow = 42.dp
-/** Margen que la casilla del sistema ya trae adentro; se descuenta para alinearla con el título. */
-private val CheckBoxInset = 7.dp
 
 @Composable
 internal fun RoutineContent(routine: DayRoutine, accent: Color) {
@@ -126,13 +124,12 @@ internal fun RoutineContent(routine: DayRoutine, accent: Color) {
             .fillMaxSize()
             .appWidgetBackground()
             .background(ImageProvider(R.drawable.widget_background))
-            .padding(vertical = padding, horizontal = padding - CheckBoxInset),
+            .padding(padding),
     ) {
         Column(
             modifier = GlanceModifier
                 .fillMaxWidth()
                 .height(headerHeight)
-                .padding(horizontal = CheckBoxInset)
                 .clickable(actionStartActivity<MainActivity>()),
         ) {
             if (large) LargeHeader(routine, accent) else CompactHeader(routine, accent, subtitle, narrow = size.width < 200.dp)
@@ -232,7 +229,6 @@ private fun TaskList(routine: DayRoutine, accent: Color, large: Boolean, rowHeig
     when {
         items.isEmpty() -> Text(
             text = "Hoy no hay tareas programadas",
-            modifier = GlanceModifier.padding(horizontal = CheckBoxInset),
             style = TextStyle(color = TextSoft, fontSize = 14.sp),
         )
         // Si entran todas se dibujan fijas; si no, la lista se desplaza. Glance admite
@@ -246,6 +242,11 @@ private fun TaskList(routine: DayRoutine, accent: Color, large: Boolean, rowHeig
     }
 }
 
+/**
+ * La casilla es una imagen y no el `CheckBox` de Glance. Ese se arma con un `ViewStub` cuyo id se
+ * repite en cada fila, y en un Samsung real todos los textos terminaron en la primera y las demás
+ * quedaron vacías. La imagen y el texto se agregan con un id propio por fila.
+ */
 @Composable
 private fun TaskRow(item: InstanceEntity, accent: Color, large: Boolean, rowHeight: Dp) {
     // Toda la fila responde al toque, no solo la casilla.
@@ -257,20 +258,20 @@ private fun TaskRow(item: InstanceEntity, accent: Color, large: Boolean, rowHeig
         ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        CheckBox(
-            checked = item.isDone,
-            onCheckedChange = actionRunCallback<ToggleTaskAction>(
-                actionParametersOf(ToggleTaskAction.InstanceId to item.id),
-            ),
+        Image(
+            provider = ImageProvider(if (item.isDone) R.drawable.widget_box_done else R.drawable.widget_box),
+            contentDescription = if (item.isDone) "Hecha" else "Pendiente",
+            modifier = GlanceModifier.size(if (large) 20.dp else 18.dp),
+            colorFilter = ColorFilter.tint(if (item.isDone) ColorProvider(accent) else TextDone),
+        )
+        Spacer(GlanceModifier.width(if (large) 12.dp else 10.dp))
+        Text(
             text = widgetLabel(item, large),
+            modifier = GlanceModifier.defaultWeight(),
             style = TextStyle(
                 color = if (item.isDone) TextDone else TextMain,
                 fontSize = if (large) 16.sp else 14.sp,
                 textDecoration = if (item.isDone) TextDecoration.LineThrough else TextDecoration.None,
-            ),
-            colors = CheckboxDefaults.colors(
-                checkedColor = ColorProvider(accent),
-                uncheckedColor = ColorProvider(Color(0xFF85858E)),
             ),
             maxLines = 1,
         )
