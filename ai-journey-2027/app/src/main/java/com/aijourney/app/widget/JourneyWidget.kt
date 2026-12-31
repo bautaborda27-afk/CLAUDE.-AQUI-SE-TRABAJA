@@ -244,8 +244,8 @@ private fun TaskList(routine: DayRoutine, accent: Color, large: Boolean, rowHeig
 
 /**
  * La casilla es una imagen y no el `CheckBox` de Glance. Ese se arma con un `ViewStub` cuyo id se
- * repite en cada fila, y en un Samsung real todos los textos terminaron en la primera y las demás
- * quedaron vacías. La imagen y el texto se agregan con un id propio por fila.
+ * repite en cada fila, y en un teléfono real (al parecer, un OnePlus) todos los textos terminaron
+ * en la primera y las demás quedaron vacías. La imagen y el texto se agregan con un id propio por fila.
  */
 @Composable
 private fun TaskRow(item: InstanceEntity, accent: Color, large: Boolean, rowHeight: Dp) {

@@ -80,7 +80,8 @@ class WidgetRenderTest {
     }
 
     /**
-     * En un Samsung, los textos de las casillas de Glance se escribían todos en la primera fila.
+     * En un teléfono real (al parecer, un OnePlus) los textos de las casillas de Glance se
+     * escribían todos en la primera fila.
      * Pasaba con las piezas armadas con `ViewStub`; desde Android 13 el resto ya no los usa.
      */
     @Test

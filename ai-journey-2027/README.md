@@ -94,7 +94,7 @@ Todo se puede editar en **Mi rutina → Todas las tareas**.
 
 El widget se renueva a las 00:00 con una alarma exacta. También se actualiza al reiniciar el teléfono, al cambiar la hora o la zona horaria, al abrir la app y cada 30 minutos como respaldo.
 
-Algunos fabricantes (Xiaomi, Huawei, Oppo, a veces Samsung) frenan las apps en segundo plano. Si el widget tarda en cambiar de día, poné la app en **Batería → Sin restricciones**.
+Algunos fabricantes (Xiaomi, Huawei, Oppo, OnePlus, a veces Samsung) frenan las apps en segundo plano. Si el widget tarda en cambiar de día, poné la app en **Batería → Sin restricciones**.
 
 ## Límites conocidos
 
