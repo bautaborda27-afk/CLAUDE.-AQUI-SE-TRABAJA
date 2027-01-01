@@ -1,0 +1,17 @@
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="reunion" android:icon="@mipmap/ic_launcher" android:shortcutShortLabel="@string/atajo_reunion">
+        <intent android:action="app.algrano.GRABAR" android:targetPackage="app.algrano" android:targetClass="app.algrano.MainActivity">
+            <extra android:name="modo" android:value="REUNION"/>
+        </intent>
+    </shortcut>
+    <shortcut android:shortcutId="clase" android:icon="@mipmap/ic_launcher" android:shortcutShortLabel="@string/atajo_clase">
+        <intent android:action="app.algrano.GRABAR" android:targetPackage="app.algrano" android:targetClass="app.algrano.MainActivity">
+            <extra android:name="modo" android:value="CLASE"/>
+        </intent>
+    </shortcut>
+    <shortcut android:shortcutId="idea" android:icon="@mipmap/ic_launcher" android:shortcutShortLabel="@string/atajo_idea">
+        <intent android:action="app.algrano.GRABAR" android:targetPackage="app.algrano" android:targetClass="app.algrano.MainActivity">
+            <extra android:name="modo" android:value="IDEA"/>
+        </intent>
+    </shortcut>
+</shortcuts>

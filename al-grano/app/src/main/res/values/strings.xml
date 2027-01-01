@@ -1,0 +1,6 @@
+<resources>
+    <string name="app_name">Al Grano</string>
+    <string name="atajo_reunion">Grabar reunión</string>
+    <string name="atajo_clase">Grabar clase</string>
+    <string name="atajo_idea">Grabar idea</string>
+</resources>
