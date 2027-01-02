@@ -7,6 +7,15 @@ import java.io.IOException
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
+/**
+ * Android le puede sacar el decodificador a la app en cualquier momento, para dárselo a otra, o cortarlo
+ * si tarda en arrancar. No es culpa del audio: se espera un poco y se pide otro.
+ */
+internal fun <T> insistir(veces: Int = 6, pausa: Long = 400, tarea: () -> T): T {
+    for (n in 1 until veces) try { return tarea() } catch (_: IllegalStateException) { Thread.sleep(pausa * n) }
+    return tarea()
+}
+
 /** Devuelve cualquier pedazo de una grabación como sonido crudo, para dárselo al modelo. */
 class LectorAac(private val archivo: File) {
     private val indice = Adts.indexar(archivo)
@@ -19,7 +28,8 @@ class LectorAac(private val archivo: File) {
         val previo = maxOf(0, desde - 1)
         val datos = Adts.recortar(archivo, indice, previo, hasta)
         val sobra = (desde - previo) * Adts.MUESTRAS
-        val todo = decodificar(datos, IntArray(hasta - previo + 1) { (indice[previo + it] - indice[previo]).toInt() })
+        val cortes = IntArray(hasta - previo + 1) { (indice[previo + it] - indice[previo]).toInt() }
+        val todo = insistir { decodificar(datos, cortes) }
         return if (sobra >= todo.size) FloatArray(0) else todo.copyOfRange(sobra, todo.size)
     }
 

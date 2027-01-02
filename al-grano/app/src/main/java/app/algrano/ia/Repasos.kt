@@ -49,15 +49,18 @@ object Repetidos {
         r
     }
 
-    fun puntos(l: List<Punto>, vistos: List<String>): List<Punto> = l.fold(mutableListOf()) { r, p ->
+    fun puntos(l: List<Punto>, vistos: List<Punto>): List<Punto> = l.fold(mutableListOf()) { r, p ->
         val i = r.indexOfFirst { parecido(it.texto, p.texto) >= .7 }
         if (i >= 0) { if (p.texto.length > r[i].texto.length) r[i] = Punto(p.texto, r[i].seg ?: p.seg) }
-        else if (vistos.none { parecido(it, p.texto) >= .8 }) r += p
+        else if (vistos.none { parecido(it.texto, p.texto) >= if (it.seg != null && it.seg == p.seg) .6 else .8 }) r += p
         r
     }
 }
 
 object Fechas {
+    /** "El jueves catorce" ya dice qué día es. */
+    private val NUMERO = Regex("\\b(primero|uno|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce|trece|catorce|quince|dieci\\w+|veint\\w+|treinta)\\b")
+    private val HORA = Regex("\\ba las? (\\d[\\d:.]*|\\w+)( y \\w+)?")
     private val DIAS = listOf("domingo", "lunes", "martes", "miercoles", "jueves", "viernes", "sabado")
 
     /** "El viernes" no dice nada un mes después: le agrega qué día era. */
@@ -73,14 +76,14 @@ object Fechas {
     }
 
     private fun dia(cuando: String, creada: Long): Long? {
-        val t = cuando.llano()
-        if (Regex("\\d|semana|cada|todos|mes|siguiente|apenas|si ").containsMatchIn(t)) return null
+        val t = cuando.llano().replace(HORA, " ")
+        if (Regex("\\d|semana|cada|todos|mes|siguiente|apenas|si ").containsMatchIn(t) || NUMERO.containsMatchIn(t)) return null
         val c = Calendar.getInstance().apply { timeInMillis = creada }
         val dia = DIAS.indexOfFirst { Regex("\\b$it\\b").containsMatchIn(t) }
         val suma = when {
             Regex("\\bpasado manana\\b").containsMatchIn(t) -> 2
             dia >= 0 -> ((dia + 1 - c.get(Calendar.DAY_OF_WEEK) + 7) % 7).let { if (it == 0) 7 else it }
-            Regex("(?<!la )\\bmanana\\b").containsMatchIn(t) -> 1
+            Regex("\\bmanana\\b").containsMatchIn(t) -> 1
             Regex("\\bhoy\\b").containsMatchIn(t) -> 0
             else -> return null
         }

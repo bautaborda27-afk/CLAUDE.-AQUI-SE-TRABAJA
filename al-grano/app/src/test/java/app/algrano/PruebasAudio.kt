@@ -81,4 +81,17 @@ class PruebasAudio {
             assertEquals("$hz", 10_000.0, pico.toDouble(), 400.0)
         }
     }
+
+    @Test fun `insiste si le sacan el decodificador`() {
+        var n = 0
+        assertEquals("listo", app.algrano.audio.insistir(pausa = 1) { if (++n < 4) throw IllegalStateException("Released") else "listo" })
+        assertEquals(4, n)
+        n = 0
+        assertTrue(runCatching { app.algrano.audio.insistir(3, 1) { n++; throw IllegalStateException() } }.isFailure)
+        assertEquals(3, n)
+        // Lo que no tiene arreglo no se repite.
+        n = 0
+        assertTrue(runCatching { app.algrano.audio.insistir(pausa = 1) { n++; throw java.io.IOException() } }.isFailure)
+        assertEquals(1, n)
+    }
 }

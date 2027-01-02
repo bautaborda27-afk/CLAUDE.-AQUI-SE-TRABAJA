@@ -12,9 +12,11 @@ import java.nio.ByteOrder
 object Importador {
     class SinAudio : IOException("Ese archivo no tiene audio")
 
-    fun convertir(origen: File, audio: File, niveles: File, seguir: () -> Boolean) {
+    fun convertir(origen: File, audio: File, niveles: File, seguir: () -> Boolean) = insistir(3) { intentar(origen, audio, niveles, seguir) }
+
+    private fun intentar(origen: File, audio: File, niveles: File, seguir: () -> Boolean) {
         val ext = MediaExtractor()
-        ext.setDataSource(origen.path)
+        try { ext.setDataSource(origen.path) } catch (e: IOException) { ext.release(); throw e }
         val pista = (0 until ext.trackCount).firstOrNull {
             ext.getTrackFormat(it).getString(MediaFormat.KEY_MIME).orEmpty().startsWith("audio/")
         } ?: throw SinAudio()

@@ -200,10 +200,10 @@ class Procesador(private val cuaderno: Cuaderno, private val seguir: () -> Unit 
                 }
             },
         )
-        val vistos = tareas.map { it.texto }.toMutableList()
+        val vistos = tareas.map { Punto(it.texto, it.seg) }.toMutableList()
         fun puntos(f: (NPuntos) -> List<NPunto>): List<Punto> {
             val l = Repetidos.puntos(cada { b, n -> n.puntos?.let(f).orEmpty().filter { it.texto.count(Char::isLetter) > 3 }.map { Punto(it.texto.trim(), seg(b, it.renglon)) } }, vistos)
-            vistos += l.map { it.texto }
+            vistos += l
             return l
         }
         val decisiones = puntos { it.decisiones }

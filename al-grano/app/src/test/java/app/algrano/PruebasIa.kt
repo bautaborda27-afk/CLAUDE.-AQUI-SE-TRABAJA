@@ -182,7 +182,7 @@ class PruebasIa {
         )
         assertEquals(listOf("Pagarle al fotógrafo los 120 mil pesos", "Firmar el contrato con Andreani", "Escribirle a Flor por la propuesta"), l.map { it.texto })
         assertEquals("mañana", l[0].fecha)
-        val p = Repetidos.puntos(listOf(Punto("Van con Andreani"), Punto("Van con Andreani para los envíos"), Punto("Firmar contrato con Andreani")), l.map { it.texto })
+        val p = Repetidos.puntos(listOf(Punto("Van con Andreani"), Punto("Van con Andreani para los envíos"), Punto("Firmar contrato con Andreani"), Punto("Firmen ese contrato con Andreani", 130)), l.map { Punto(it.texto, it.seg) })
         assertEquals(listOf("Van con Andreani para los envíos"), p.map { it.texto })
     }
 
@@ -192,7 +192,9 @@ class PruebasIa {
         assertEquals("pasado mañana (4/1)", f("pasado mañana"))
         assertEquals("el miércoles a la mañana (6/1)", f("el miércoles a la mañana"))
         assertEquals("el sábado (9/1)", f("el sábado"))
-        listOf("lunes 15 de marzo", "a la mañana", "esta semana", "el martes de la semana que viene", "todos los lunes", "antes de salir").forEach { assertEquals(it, f(it)) }
+        assertEquals("el martes que viene a las diez (5/1)", f("el martes que viene a las diez"))
+        assertEquals("hoy a las 18:30 (2/1)", f("hoy a las 18:30"))
+        listOf("lunes 15 de marzo", "el jueves catorce", "el martes veintiséis", "a la mañana", "esta semana", "el martes de la semana que viene", "todos los lunes", "antes de salir").forEach { assertEquals(it, f(it)) }
         assertTrue(Fechas.urge("mañana", sabado) && Fechas.urge("cuanto antes", sabado))
         assertFalse(Fechas.urge("el jueves", sabado) || Fechas.urge("esta semana", sabado))
     }

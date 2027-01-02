@@ -29,7 +29,8 @@ class PruebaReal {
         assumeTrue(carpeta.isNotEmpty() && muestra.exists())
         val dir = File(carpeta)
         val modo = Modo.valueOf(System.getProperty("algrano.modo")?.ifEmpty { null } ?: "REUNION")
-        val p = Procesador(CuadernoDePrueba()) { }
+        val cuaderno = CuadernoDePrueba()
+        val p = Procesador(cuaderno) { }
         val inicio = System.nanoTime()
         fun hora() = "%5.0f s".format((System.nanoTime() - inicio) / 1e9)
         // Un .txt con "Ana|lo que dijo" en cada renglón es una charla ya transcripta. Si no, es un documento.
@@ -45,6 +46,7 @@ class PruebaReal {
         t.forEach { println("  ${it.ini} ${it.quien}: ${it.texto}") }
         val r = p.analizar({ MenteLocal(File(dir, "gemma.litertlm"), File(dir, "cache"), 4) }, modo, System.currentTimeMillis(), t, emptyList(), documento) { n, de -> println("${hora()} paso $n de $de") }
         println("${hora()} listo")
+        cuaderno.hojas.filterKeys { it.startsWith("nota") }.forEach { (k, v) -> println("$k $v") }
         r.tareas.forEach { println("TAREA $it") }
         println(json.encodeToString(app.algrano.datos.Analisis.serializer(), r.analisis))
         r.charla.filter { it.joda }.forEach { println("JODA ${it.quien}: ${it.texto}") }

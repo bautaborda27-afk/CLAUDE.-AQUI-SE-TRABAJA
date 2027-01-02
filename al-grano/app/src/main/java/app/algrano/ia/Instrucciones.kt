@@ -21,7 +21,7 @@ object Instrucciones {
             modo == Modo.IDEA -> "Sos un asistente que ordena ideas dichas en voz alta y grabadas en Argentina." to "lo que se dijo"
             else -> "Sos un asistente que ordena charlas de trabajo grabadas en Argentina." to "la charla"
         }
-        return "$oficio Te paso $que en renglones numerados y después te hago preguntas de a una. Usá solamente lo que dice ahí. " +
+        return "$oficio Te paso $que en renglones numerados y después te hago preguntas de a una. Usá solamente lo que ${if (documento) "dice ahí" else "se dijo"}. " +
             "Copiá bien los números y los nombres. No inventes ni repitas. Escribí en español claro y corto."
     }
 
@@ -67,7 +67,7 @@ object Instrucciones {
     """.trimIndent()
 
     val revision = """
-        Clasificá cada cosa de esta lista. Es PENDIENTE si alguien la tiene que hacer más adelante. Es RESUELTO si era una pregunta, una opinión o una decisión que ya se tomó y no hay nada más que hacer. Es CHISTE si se dijo en broma.
+        Clasificá cada cosa de esa lista. Es PENDIENTE si alguien la tiene que hacer más adelante. Es RESUELTO si era una pregunta, una opinión o una decisión que ya se tomó y no hay nada más que hacer. Es CHISTE si se dijo en broma.
     """.trimIndent()
 
     val jodas = """
