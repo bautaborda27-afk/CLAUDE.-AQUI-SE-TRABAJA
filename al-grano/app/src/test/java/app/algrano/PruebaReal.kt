@@ -53,6 +53,29 @@ class PruebaReal {
         assertTrue(r.analisis.titulo != "Sin título" && r.analisis.temas.isNotEmpty())
     }
 
+    /** Si empieza una grabación, la IA tiene que soltar el procesador enseguida. */
+    @Test fun `suelta rapido`() {
+        assumeTrue(carpeta.isNotEmpty() && muestra.extension == "txt")
+        val dir = File(carpeta)
+        for (espera in listOf(1_000L, 4_000L, 8_000L, 45_000L)) {
+            val m = MenteLocal(File(dir, "gemma.litertlm"), File(dir, "cache"), 4)
+            val c = m.charla("Sos un asistente.")
+            var fin = 0L
+            val h = kotlin.concurrent.thread {
+                runCatching { c.preguntar("Resumí esta charla, con muchos detalles:\n" + muestra.readText(), app.algrano.ia.Forma.Libre, 900) }.onFailure { println("fue ${it.javaClass.simpleName}") }
+                fin = System.nanoTime()
+            }
+            Thread.sleep(espera)
+            val ini = System.nanoTime()
+            val vivo = h.isAlive
+            m.cortar()
+            h.join()
+            println("SOLTAR a los $espera ms (trabajando: $vivo): ${(fin - ini) / 1_000_000} ms")
+            runCatching { c.close() }
+            m.close()
+        }
+    }
+
     private fun wav(f: File): FloatArray {
         val b = ByteBuffer.wrap(f.readBytes()).order(ByteOrder.LITTLE_ENDIAN).apply { position(44) }.asShortBuffer()
         return FloatArray(b.remaining()) { b.get() / 32768f }

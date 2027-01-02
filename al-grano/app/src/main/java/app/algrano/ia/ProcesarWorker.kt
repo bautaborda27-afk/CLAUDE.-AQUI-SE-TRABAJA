@@ -3,6 +3,7 @@ package app.algrano.ia
 import android.content.Context
 import android.content.pm.ServiceInfo
 import android.os.Build
+import android.os.Process
 import androidx.work.BackoffPolicy
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingWorkPolicy
@@ -46,6 +47,19 @@ class ProcesarWorker(ctx: Context, p: WorkerParameters) : CoroutineWorker(ctx, p
     @Volatile private var cortado = false
     @Volatile private var mente: Mente? = null
     private fun cortar() { cortado = true; mente?.cortar() }
+
+    /**
+     * Mientras lee un texto largo, el modelo no se puede frenar: suelta recién al terminar. Hasta entonces
+     * se lo manda a los núcleos lentos con la prioridad mínima, para que el micrófono no pierda nada.
+     */
+    private fun ceder() {
+        File("/proc/self/task").list().orEmpty().mapNotNull { it.toIntOrNull() }.forEach { hilo ->
+            try {
+                if (Process.getThreadPriority(hilo) == SUAVE) Process.setThreadPriority(hilo, Process.THREAD_PRIORITY_LOWEST)
+            } catch (_: Exception) { } // Ese hilo ya terminó.
+        }
+    }
+
     private fun seguir() { if (cortado || isStopped) throw Cortado() }
 
     override suspend fun doWork(): Result = turno.withLock {
@@ -64,6 +78,7 @@ class ProcesarWorker(ctx: Context, p: WorkerParameters) : CoroutineWorker(ctx, p
             val vigia = launch(Dispatchers.Default) {
                 try {
                     GrabacionService.enCurso.first { it != null }
+                    ceder()
                     // Se insiste, por si el primer pedido cae justo entre dos preguntas.
                     while (true) { cortar(); delay(1000) }
                 } finally {
@@ -71,11 +86,15 @@ class ProcesarWorker(ctx: Context, p: WorkerParameters) : CoroutineWorker(ctx, p
                 }
             }
             val r = withContext(Dispatchers.IO) {
+                // Los hilos que abre el modelo heredan esta prioridad: si falta procesador, lo demás pasa primero.
+                Process.setThreadPriority(SUAVE)
                 try {
                     trabajar(s)
                     Result.success()
                 } catch (e: Throwable) {
                     resolver(e)
+                } finally {
+                    Process.setThreadPriority(Process.THREAD_PRIORITY_DEFAULT)
                 }
             }
             vigia.cancel()
@@ -220,6 +239,9 @@ class ProcesarWorker(ctx: Context, p: WorkerParameters) : CoroutineWorker(ctx, p
     }
 
     companion object {
+        /** La más baja que Android todavía deja correr en los núcleos rápidos. */
+        private const val SUAVE = Process.THREAD_PRIORITY_BACKGROUND - 1
+
         private val turno = Mutex()
         /** Letras de un documento: más que esto serían horas de trabajo. */
         private const val MUCHO = 250_000
