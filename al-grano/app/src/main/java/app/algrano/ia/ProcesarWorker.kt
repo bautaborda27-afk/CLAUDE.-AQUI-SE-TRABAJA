@@ -106,6 +106,8 @@ class ProcesarWorker(ctx: Context, p: WorkerParameters) : CoroutineWorker(ctx, p
     }
 
     private fun fallar(m: String): Result {
+        // Si se pudo avisar, Android no mató la app: no cuenta para el límite de intentos.
+        intentos.delete()
         almacen.cambiar(id) { it.copy(estado = Estado.ERROR, aviso = m) }
         app.avisos.sobre(id, "No pude terminar", "Tocá para ver qué pasó")
         return Result.success()
