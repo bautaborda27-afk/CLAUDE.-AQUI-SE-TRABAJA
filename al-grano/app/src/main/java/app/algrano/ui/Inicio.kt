@@ -39,6 +39,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.algrano.audio.EnCurso
 import app.algrano.datos.Estado
+import app.algrano.ia.EstadoIa
+import app.algrano.ia.FaseIa
 import app.algrano.datos.Modo
 import app.algrano.datos.Origen
 import app.algrano.datos.Sesion
@@ -52,9 +54,9 @@ import java.util.Locale
 
 @Composable
 fun PantallaInicio(
-    sesiones: List<Sesion>, enCurso: EnCurso?, tieneClave: Boolean, modoInicial: Modo,
+    sesiones: List<Sesion>, enCurso: EnCurso?, ia: EstadoIa, modoInicial: Modo,
     onGrabar: (Modo) -> Unit, onSumar: (Modo) -> Unit, onAbrir: (String) -> Unit, onTildar: (String, Int) -> Unit,
-    onAjustes: () -> Unit, onClave: () -> Unit, onJuntar: (List<String>) -> Unit,
+    onAjustes: () -> Unit, onIa: () -> Unit, onJuntar: (List<String>) -> Unit,
 ) {
     var pendientes by rememberSaveable { mutableStateOf(false) }
     var modo by rememberSaveable { mutableStateOf(modoInicial) }
@@ -92,7 +94,7 @@ fun PantallaInicio(
                     elegidas = emptyList()
                 }
             }
-        } else Tablero(modo, { modo = it }, enCurso, tieneClave, onGrabar, onSumar, onClave)
+        } else Tablero(modo, { modo = it }, enCurso, ia, onGrabar, onSumar, onIa)
     }
 }
 
@@ -108,8 +110,8 @@ private fun Solapa(t: String, activa: Boolean, onClick: () -> Unit) {
 /** Lo de abajo, al alcance del pulgar: qué vas a grabar y el botón para empezar. */
 @Composable
 private fun Tablero(
-    modo: Modo, onModo: (Modo) -> Unit, enCurso: EnCurso?, tieneClave: Boolean,
-    onGrabar: (Modo) -> Unit, onSumar: (Modo) -> Unit, onClave: () -> Unit,
+    modo: Modo, onModo: (Modo) -> Unit, enCurso: EnCurso?, ia: EstadoIa,
+    onGrabar: (Modo) -> Unit, onSumar: (Modo) -> Unit, onIa: () -> Unit,
 ) {
     Column(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)).background(c.campo)
@@ -122,16 +124,17 @@ private fun Tablero(
             ) { onGrabar(enCurso.modo) }
             return@Column
         }
-        if (!tieneClave) {
+        if (ia.fase != FaseIa.LISTA) {
             Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).tocable(onClick = onClave).padding(horizontal = 6.dp, vertical = 8.dp),
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).tocable(onClick = onIa).padding(horizontal = 6.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    "Falta conectar la IA. Es gratis y se hace una sola vez. Mientras tanto podés grabar igual.",
+                    if (ia.fase == FaseIa.FALTA) "Falta bajar la IA al teléfono. Se hace una sola vez. Mientras tanto podés grabar igual."
+                    else "Bajando la IA, ${(ia.avance * 100).toInt()}%. Mientras tanto podés grabar igual.",
                     Modifier.weight(1f), style = Letra.chica, color = c.sobreCampo,
                 )
-                Text("Conectar", Modifier.padding(start = 14.dp), style = Letra.firme, color = c.grano)
+                Text(if (ia.fase == FaseIa.FALTA) "Bajar" else "Ver", Modifier.padding(start = 14.dp), style = Letra.firme, color = c.grano)
             }
         }
         Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -282,12 +285,15 @@ fun estado(s: Sesion): String = when (s.estado) {
     Estado.GRABANDO -> "Grabando"
     Estado.EN_COLA -> s.aviso ?: "Esperando para empezar"
     Estado.PREPARANDO -> "Preparando el audio"
-    Estado.TRANSCRIBIENDO -> if (s.partes > 1) "Transcribiendo, parte ${s.parte} de ${s.partes}" else "Transcribiendo"
-    Estado.ANALIZANDO -> "Separando lo importante"
+    Estado.LEYENDO -> "Leyendo las fotos" + porciento(s)
+    Estado.TRANSCRIBIENDO -> "Transcribiendo" + porciento(s)
+    Estado.ANALIZANDO -> "Separando lo importante" + porciento(s)
     Estado.LISTO -> "Listo"
-    Estado.SIN_CLAVE -> "Falta conectar la IA"
+    Estado.SIN_IA -> "Falta bajar la IA"
     Estado.ERROR -> s.aviso ?: "Algo salió mal"
 }
+
+private fun porciento(s: Sesion) = if (s.partes > 1) ", ${s.parte * 100 / s.partes}%" else ""
 
 private fun dia(ms: Long): String {
     val hoy = Calendar.getInstance()

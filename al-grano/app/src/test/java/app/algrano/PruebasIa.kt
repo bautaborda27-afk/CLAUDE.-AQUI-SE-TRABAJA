@@ -1,193 +1,284 @@
 package app.algrano
 
-import app.algrano.audio.Adts
+import app.algrano.audio.Niveles
 import app.algrano.datos.Grano
 import app.algrano.datos.Modo
 import app.algrano.datos.Origen
+import app.algrano.datos.Punto
 import app.algrano.datos.Segmento
 import app.algrano.datos.Sesion
+import app.algrano.datos.Tarea
+import app.algrano.datos.json
 import app.algrano.exportar.DocumentoIa
 import app.algrano.exportar.Fuente
-import app.algrano.ia.FallaIa
-import app.algrano.ia.Gemini
+import app.algrano.ia.Bajador
+import app.algrano.ia.Charla
+import app.algrano.ia.Cortado
+import app.algrano.ia.Cuaderno
+import app.algrano.ia.Fechas
+import app.algrano.ia.Forma
+import app.algrano.ia.Frase
 import app.algrano.ia.Instrucciones
+import app.algrano.ia.Mente
+import app.algrano.ia.NTareas
+import app.algrano.ia.NTemas
+import app.algrano.ia.Oido
+import app.algrano.ia.OidoLocal
 import app.algrano.ia.Procesador
-import app.algrano.ia.segundos
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.jsonArray
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
+import app.algrano.ia.Repetidos
+import app.algrano.ia.Voces
+import kotlinx.serialization.KSerializer
+import mockwebserver3.Dispatcher
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
-import org.junit.After
+import mockwebserver3.RecordedRequest
+import okio.Buffer
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
-import org.junit.Before
 import org.junit.Test
 import java.io.File
-import java.util.Base64
+import java.io.IOException
+import java.security.MessageDigest
+import java.util.Calendar
+import kotlin.random.Random
+
+/** Un cuaderno en memoria. */
+class CuadernoDePrueba(val hojas: MutableMap<String, String> = mutableMapOf()) : Cuaderno {
+    override fun <T> leer(hoja: String, s: KSerializer<T>): T? = hojas[hoja]?.let { json.decodeFromString(s, it) }
+    override fun <T> anotar(hoja: String, s: KSerializer<T>, v: T) { hojas[hoja] = json.encodeToString(s, v) }
+}
 
 class PruebasIa {
-    private val s = MockWebServer()
-    private val esperas = mutableListOf<Long>()
-    private lateinit var ia: Gemini
+    private val c = CuadernoDePrueba()
 
-    @Before fun abrir() { s.start(); ia = Gemini(s.url("").toString().trimEnd('/'), "k", dormir = { esperas += it }) }
-    @After fun cerrar() = s.close()
-
-    private fun va(codigo: Int, cuerpo: String) = s.enqueue(MockResponse(code = codigo, body = cuerpo))
-    private fun ok(t: String, fin: String = "STOP") =
-        va(200, """{"candidates":[{"content":{"parts":[{"text":"pensando","thought":true},{"text":${JsonPrimitive(t)}}]},"finishReason":"$fin"}]}""")
-    private fun pedir(vararg m: String) = ia.pedir(m.toList(), "s", "t", emptyList(), Instrucciones.esquemaAnalisis, true)
-    private fun camino() = s.takeRequest().url.encodedPath
-
-    private fun audio(seg: Int) = File.createTempFile("prueba", ".aac").apply {
-        deleteOnExit()
-        val c = Adts.cabecera(10) + ByteArray(10)
-        outputStream().buffered().use { o -> repeat(Adts.segundosACuadro(seg.toDouble())) { o.write(c) } }
-    }
-    private fun segs(vararg l: Triple<String, String, Boolean>) =
-        """{"segmentos":[${l.joinToString(",") { """{"inicio":"${it.first}","quien":"Ana","texto":"${it.second}","joda":${it.third}}""" }}]}"""
-    private fun transcribir(f: File, seg: Int, guardadas: MutableMap<Int, List<Segmento>> = mutableMapOf()) =
-        Procesador(ia, listOf("bueno"), listOf("liviano")).transcribir(
-            f, ByteArray(seg * 10) { 100 }, { guardadas[it] }, { n, l -> guardadas[n] = l }, { _, _ -> },
-        )
-
-    @Test fun `lee la respuesta e ignora lo que penso`() {
-        ok("{\"a\":1}")
-        assertEquals("1", pedir("m").jsonObject["a"]!!.jsonPrimitive.content)
-        assertEquals("/v1beta/models/m:generateContent", camino())
+    /** Dice lo que le digan, según qué se le pregunta. Anota todo lo que le preguntaron. */
+    private class MenteDePrueba(val falla: String? = null, val responder: (String) -> String = { DICHO[it].orEmpty() }) : Mente {
+        val pedidos = mutableListOf<String>()
+        var charlas = 0
+        var cerrada = false
+        override fun charla(sistema: String): Charla {
+            charlas++
+            return object : Charla {
+                override fun preguntar(texto: String, forma: Forma, maximo: Int, foto: File?): String {
+                    pedidos += texto
+                    val q = when {
+                        "¿Qué quedó en hacer" in texto || "¿Qué tienen que hacer" in texto -> "tareas"
+                        "\"decisiones\"" in texto || "\"conceptos\"" in texto -> "puntos"
+                        "Separá todo el contenido" in texto -> "temas"
+                        "Para terminar" in texto -> "cierre"
+                        "PENDIENTE" in texto -> "revision"
+                        else -> "jodas"
+                    }
+                    if (q == falla) throw Cortado()
+                    return responder(q)
+                }
+                override fun close() {}
+            }
+        }
+        override fun close() { cerrada = true }
     }
 
-    @Test fun `sin cupo diario pasa al siguiente modelo sin esperar`() {
-        va(429, """{"error":{"message":"x","details":[{"quotaId":"GenerateRequestsPerDayPerProjectPerModel-FreeTier"},{"retryDelay":"30s"}]}}""")
-        ok("{}")
-        pedir("a", "b")
-        camino()
-        assertTrue("/b:" in camino())
-        assertTrue(esperas.isEmpty())
-    }
+    private val t = listOf(
+        Segmento(0, "Persona 1", "¿Vieron qué golazo el del domingo?"), Segmento(20, "Persona 1", "Mandame el plano del depósito antes del viernes."),
+        Segmento(30, "Persona 2", "Dale, te lo mando el viernes."), Segmento(40, "Persona 2", "Cerramos en quinientos mil por mes."), Segmento(50, "Persona 1", "Jaja, qué caradura que sos."),
+    )
+    private val sabado = Calendar.getInstance().apply { set(2027, Calendar.JANUARY, 2, 15, 0) }.timeInMillis
+    private fun analizar(m: Mente, l: List<Segmento> = t, modo: Modo = Modo.REUNION, documento: Boolean = false, marcas: List<Int> = emptyList()) =
+        Procesador(c).analizar({ m }, modo, sabado, l, marcas, documento) { _, _ -> }
 
-    @Test fun `limite por minuto espera lo que pide y repite`() {
-        va(429, """{"error":{"message":"x","details":[{"quotaId":"PerMinute"},{"retryDelay":"12.5s"}]}}""")
-        ok("{}")
-        pedir("a", "b")
-        camino()
-        assertTrue("/a:" in camino())
-        assertEquals(listOf(13_000L), esperas)
-    }
+    @Test fun `de la charla a lo importante`() {
+        val m = MenteDePrueba()
+        val r = analizar(m)
+        assertEquals("Presupuesto del local", r.analisis.titulo)
+        assertEquals(1, r.tareas.size)
+        assertEquals("Mandar el plano del depósito a Ana", r.tareas[0].texto)
+        assertEquals("el que la acepta es el que la hace", "Persona 2", r.tareas[0].responsable)
+        assertEquals("el viernes (8/1)", r.tareas[0].fecha)
+        assertEquals(20, r.tareas[0].seg)
+        assertEquals("la tarea no se repite como aviso", listOf("El alquiler es de 500 mil"), r.analisis.tenerEnCuenta.map { it.texto })
+        assertEquals("un renglón que no existe no se cita", null, r.analisis.decisiones[0].seg)
+        assertEquals(listOf(true, false, false, false, true), r.charla.map { it.joda })
+        assertTrue(m.cerrada)
+        assertEquals("todo en una sola charla", 1, m.charlas)
+        assertTrue("2. Persona 1: Mandame el plano" in m.pedidos[0])
+        assertTrue("solo duda de los renglones que no citó", m.pedidos.last().trim().endsWith("Renglones: 1, 5."))
 
-    @Test fun `sin cupo en ninguno avisa`() {
-        repeat(2) { va(429, """{"error":{"message":"PerDay"}}""") }
-        assertThrows(FallaIa.Cupo::class.java) { pedir("a", "b") }
-    }
-
-    @Test fun `clave mala corta enseguida`() {
-        va(400, """{"error":{"code":400,"message":"API key not valid. Please pass a valid API key.","details":[{"reason":"API_KEY_INVALID"}]}}""")
-        assertThrows(FallaIa.ClaveInvalida::class.java) { pedir("a", "b") }
-        assertEquals(1, s.requestCount)
-    }
-
-    @Test fun `si el modelo no acepta una opcion se prueba sin ella`() {
-        va(400, """{"error":{"message":"Thinking level is not supported"}}""")
-        ok("{}")
-        pedir("a")
-        assertTrue("thinkingConfig" in s.takeRequest().body!!.utf8())
-        assertFalse("thinkingConfig" in s.takeRequest().body!!.utf8())
-    }
-
-    @Test fun `elige flash y deja afuera los raros`() {
-        val m = Gemini.elegir(listOf("gemini-3.5-flash", "gemini-3.8-flash", "gemini-flash-latest", "gemini-3.5-flash-lite", "gemini-3.8-flash-image", "gemini-3.8-flash-tts", "gemini-4-pro"))
-        assertEquals(listOf("gemini-flash-latest", "gemini-3.8-flash", "gemini-3.5-flash"), m.buenos)
-        assertEquals(listOf("gemini-3.5-flash-lite"), m.livianos)
-    }
-
-    @Test fun `transcribe por partes con la hora corrida`() {
-        ok(segs(Triple("00:05", "hola", true), Triple("09:00", "el precio es 500", false)))
-        ok(segs(Triple("00:10", "cerramos", false)))
-        val t = transcribir(audio(1200), 1200)
-        assertEquals(3, t.size)
-        assertEquals(listOf(5, 540), t.take(2).map { it.ini })
-        assertTrue("la segunda parte arranca después de la primera: ${t[2].ini}", t[2].ini in 515..615)
-        val p1 = Json.parseToJsonElement(s.takeRequest().body!!.utf8()).jsonObject
-        val parte = p1["contents"]!!.jsonArray[0].jsonObject["parts"]!!.jsonArray[0].jsonObject["inlineData"]!!.jsonObject
-        assertEquals("audio/aac", parte["mimeType"]!!.jsonPrimitive.content)
-        assertEquals(0xFF.toByte(), Base64.getDecoder().decode(parte["data"]!!.jsonPrimitive.content)[0])
-        assertTrue("el precio es 500" in s.takeRequest().body!!.utf8())
-    }
-
-    @Test fun `retoma desde la parte que faltaba`() {
-        ok(segs(Triple("00:10", "cerramos", false)))
-        val t = transcribir(audio(1200), 1200, mutableMapOf(0 to listOf(Segmento(1, "Ana", "ya estaba"))))
-        assertEquals(listOf("ya estaba", "cerramos"), t.map { it.texto })
-        assertEquals(1, s.requestCount)
-    }
-
-    @Test fun `si la respuesta sale cortada parte el audio al medio`() {
-        ok("{\"segmentos\":[{\"ini", "MAX_TOKENS")
-        ok(segs(Triple("00:01", "uno", false)))
-        ok(segs(Triple("00:01", "dos", false)))
-        assertEquals(listOf(1, 201), transcribir(audio(400), 400).map { it.ini })
-    }
-
-    @Test fun `las horas del modelo nunca van para atras ni se pasan`() {
-        ok(segs(Triple("01:00", "a", false), Triple("00:30", "b", false), Triple("99:00", "c", false)))
-        val t = transcribir(audio(300), 300).map { it.ini }
-        assertEquals(listOf(60, 60), t.take(2))
-        assertTrue("${t[2]}", t[2] in 299..300)
-    }
-
-    private val analisis = """{"titulo":"Presupuesto del local.","resumen":"Cerraron el precio.","participantes":["Ana","Lucas"],
-        "tareas":[{"texto":"Mandar el plano","responsable":"Lucas","fecha":"viernes 8 de enero","urgente":true,"momento":"[00:20]"},{"texto":"Llamar","responsable":"","urgente":false}],
-        "decisiones":[{"texto":"El precio queda en 500","momento":"00:40"}],"tenerEnCuenta":[],"dudas":[],
-        "temas":[{"titulo":"Precio","explicacion":"Hablaron de plata.","puntos":["500 por mes"]}],"conceptos":[],"repaso":[],
-        "descartado":["Cargadas por el partido"],"mapa":{"centro":"Local","ramas":[{"texto":"Precio","ideas":[{"texto":"500","detalles":["por mes"]}]}]}}"""
-
-    @Test fun `del analisis a la tira y al documento para IA`() {
-        ok(analisis)
-        val t = listOf(
-            Segmento(0, "Ana", "qué golazo", true), Segmento(20, "Ana", "mandame el plano"), Segmento(30, "Lucas", "dale"),
-            Segmento(40, "Lucas", "quinientos"), Segmento(50, "Ana", "jaja", true),
-        )
-        val (a, tareas) = Procesador(ia, listOf("bueno"), listOf("liviano")).analizar(Modo.REUNION, 0, Instrucciones.comoTexto(t), emptyList(), listOf(45), 60)
-        assertEquals("Presupuesto del local", a.titulo)
-        assertEquals(20, tareas[0].seg)
-        assertNull(tareas[1].responsable)
-        assertTrue("/bueno:" in s.takeRequest().url.encodedPath)
-        val tira = Procesador.tramos(t, a, tareas, listOf(45), 60)
-        assertEquals(listOf(Grano.PAJA, Grano.IMPORTANTE), tira.take(2).map { it.grano })
+        val tira = Procesador.tramos(r.charla, r.analisis, r.tareas, emptyList(), 60)
+        assertEquals(listOf(Grano.PAJA, Grano.IMPORTANTE, Grano.NORMAL, Grano.IMPORTANTE, Grano.PAJA), tira.map { it.grano })
         assertEquals(60, tira.last().fin)
 
-        val md = DocumentoIa.crear(listOf(Fuente(Sesion("1", 0, Modo.REUNION, Origen.GRABACION, a.titulo, 60_000, tareas = tareas), a, t)))
+        val s = Sesion("1", sabado, Modo.REUNION, Origen.GRABACION, r.analisis.titulo, 60_000, tareas = r.tareas)
+        val md = DocumentoIa.crear(listOf(Fuente(s, r.analisis, r.charla)))
         assertTrue("# Presupuesto del local" in md)
-        assertTrue("- [ ] Mandar el plano (responsable: Lucas; fecha: viernes 8 de enero; urgente) [00:20]" in md)
-        assertTrue("[00:40] Lucas: quinientos" in md)
+        assertTrue(md, "- [ ] Mandar el plano del depósito a Ana (responsable: Persona 2; fecha: el viernes (8/1)) [00:20]" in md)
+        assertTrue("[00:40] Persona 2: Cerramos" in md)
         assertFalse("la joda no va al documento", "golazo" in md)
-        val dos = DocumentoIa.crear(List(2) { Fuente(Sesion("$it", 0, Modo.CLASE, Origen.TEXTO, "F$it"), a, emptyList()) })
+        val dos = DocumentoIa.crear(List(2) { Fuente(Sesion("$it", 0, Modo.CLASE, Origen.TEXTO, "F$it"), r.analisis, emptyList()) })
         assertTrue("## Fuente 2: F1" in dos && "### Resumen" in dos)
     }
 
-    @Test fun `lee horas de todas las formas`() {
-        assertEquals(75, segundos("01:15"))
-        assertEquals(3675, segundos("[1:01:15]"))
-        assertEquals(3, segundos("00:03.5"))
-        assertNull(segundos("cerca del final"))
-        assertNull(segundos(null))
+    @Test fun `si se corta sigue desde la pregunta que faltaba`() {
+        assertThrows(Cortado::class.java) { analizar(MenteDePrueba(falla = "temas")) }
+        val m = MenteDePrueba()
+        assertEquals(1, analizar(m).tareas.size)
+        assertEquals("temas, cierre y jodas", 3, m.pedidos.size)
+        assertTrue("vuelve a leer la charla", "1. Persona 1: ¿Vieron" in m.pedidos[0])
+        // Y si ya estaba todo, ni abre la IA.
+        val n = MenteDePrueba()
+        analizar(n)
+        assertEquals(0, n.charlas)
     }
 
-    @Test fun `los esquemas son validos`() {
-        listOf(Instrucciones.esquemaAnalisis, Instrucciones.esquemaTranscripcion).forEach { e ->
-            fun ver(o: kotlinx.serialization.json.JsonObject) {
-                val p = o["properties"]?.jsonObject
-                o["required"]?.jsonArray?.forEach { assertTrue("$it", it.jsonPrimitive.content in p!!) }
-                p?.values?.forEach { ver(it.jsonObject) }
-                o["items"]?.let { ver(it.jsonObject) }
-            }
-            ver(e.jsonObject)
+    @Test fun `una charla larga va por bloques y el cierre sale de las notas`() {
+        val larga = List(300) { Segmento(it * 10, "Persona ${it % 2 + 1}", "Renglón $it con bastante texto para que la charla sea larga de verdad y no entre.") }
+        val m = MenteDePrueba()
+        val r = analizar(m, larga)
+        val b = Procesador.bloques(larga)
+        assertTrue("${b.size}", b.size in 3..5)
+        assertEquals(larga.indices.toList(), b.flatten())
+        assertEquals(b.size + 1, m.charlas)
+        assertTrue(m.pedidos.last().startsWith("1. Precio: Hablaron de plata."))
+        assertEquals("los temas de cada bloque apuntan a su lugar", b.map { larga[it.first + 3].ini }, r.analisis.temas.map { it.seg })
+    }
+
+    @Test fun `un documento no tiene personas ni horas ni jodas`() {
+        val m = MenteDePrueba()
+        val r = analizar(m, Procesador.renglones("Causas de la Revolución\n\nLa caída de la Junta\nde Sevilla fue la señal.\nEl 25 de mayo asumió la Primera Junta."), Modo.CLASE, documento = true)
+        assertEquals(5, m.pedidos.size)
+        assertTrue(m.pedidos[0], "2. La caída de la Junta de Sevilla fue la señal.\n3. El 25" in m.pedidos[0])
+        assertTrue(r.tareas.all { it.seg == null } && r.analisis.participantes.isEmpty())
+    }
+
+    @Test fun `lo marcado se le avisa a la IA`() {
+        val m = MenteDePrueba()
+        analizar(m, marcas = listOf(41))
+        assertTrue(m.pedidos[2], "marcó como importantes los renglones 1, 2, 3, 4:" in m.pedidos[2])
+    }
+
+    @Test fun `si la IA contesta cualquier cosa igual queda algo usable`() {
+        val r = analizar(MenteDePrueba { "no sé" })
+        assertEquals("Sin título", r.analisis.titulo)
+        assertEquals(5, r.charla.size)
+    }
+
+    @Test fun `una respuesta cortada se aprovecha hasta donde llego`() {
+        val x = """{"tareas":[{"renglon":1,"quien":"Ana","que":"Pagar {algo} \"ya\"","cuando":""},{"renglon":2,"quien":"Lu"""
+        assertEquals(listOf("Pagar {algo} \"ya\""), Procesador.leer(x, NTareas.serializer())!!.tareas.map { it.que })
+        val y = """{"temas":[{"renglon":1,"titulo":"A","explicacion":"b","puntos":["c","d"]"""
+        assertEquals(listOf("c", "d"), Procesador.leer(y, NTemas.serializer())!!.temas[0].puntos)
+        assertNull(Procesador.leer("""{"tareas":[{"renglon":1,"qui""", NTareas.serializer()))
+    }
+
+    @Test fun `no repite`() {
+        val l = Repetidos.tareas(
+            listOf(
+                Tarea("Pagarle al fotógrafo los 120 mil pesos", "Persona 3", "mañana", true, 64), Tarea("Pagar al fotógrafo", "Persona 3", null, seg = 70),
+                Tarea("Firmar el contrato con Andreani", "Persona 1", seg = 130), Tarea("Escribirle a Flor por la propuesta", "Persona 3", seg = 180),
+            ),
+        )
+        assertEquals(listOf("Pagarle al fotógrafo los 120 mil pesos", "Firmar el contrato con Andreani", "Escribirle a Flor por la propuesta"), l.map { it.texto })
+        assertEquals("mañana", l[0].fecha)
+        val p = Repetidos.puntos(listOf(Punto("Van con Andreani"), Punto("Van con Andreani para los envíos"), Punto("Firmar contrato con Andreani")), l.map { it.texto })
+        assertEquals(listOf("Van con Andreani para los envíos"), p.map { it.texto })
+    }
+
+    @Test fun `le pone fecha a los dias`() {
+        fun f(x: String) = Fechas.concretar(x, sabado)
+        assertEquals("mañana (3/1)", f("mañana"))
+        assertEquals("pasado mañana (4/1)", f("pasado mañana"))
+        assertEquals("el miércoles a la mañana (6/1)", f("el miércoles a la mañana"))
+        assertEquals("el sábado (9/1)", f("el sábado"))
+        listOf("lunes 15 de marzo", "a la mañana", "esta semana", "el martes de la semana que viene", "todos los lunes", "antes de salir").forEach { assertEquals(it, f(it)) }
+        assertTrue(Fechas.urge("mañana", sabado) && Fechas.urge("cuanto antes", sabado))
+        assertFalse(Fechas.urge("el jueves", sabado) || Fechas.urge("esta semana", sabado))
+    }
+
+    private fun frase(ini: Double, x: String, voz: Int, seg: Double = 3.0) =
+        Frase(ini, ini + seg, x, ByteArray(256) { if (it / 64 == voz) (40 + it % 9).toByte() else (it % 3).toByte() })
+
+    @Test fun `separa quien habla aunque vuelva despues`() {
+        val s = Voces.repartir(listOf(frase(0.0, "Hola.", 2), frase(4.0, "¿Qué tal?", 2), frase(8.0, "Bien, ¿y vos?", 0, 5.0), frase(14.0, "Arranquemos.", 2), frase(18.0, "Dale.", 1, 5.0)))
+        assertEquals(listOf("Persona 1", "Persona 2", "Persona 1", "Persona 3"), s.map { it.quien })
+        assertEquals("Hola. ¿Qué tal?", s[0].texto)
+        assertEquals(listOf(0, 8, 14, 18), s.map { it.ini })
+    }
+
+    private class OidoDePrueba(val corta: Int = -1) : Oido {
+        var veces = 0
+        override fun escuchar(pcm: FloatArray): List<Frase> {
+            if (veces == corta) throw Cortado()
+            veces++
+            return listOf(Frase(1.0, 4.0, "Pedazo.", ByteArray(256) { 20 }))
         }
+        override fun close() {}
+    }
+
+    @Test fun `transcribe por partes saltea el silencio y retoma`() {
+        val n = ByteArray(600 * 10) { if (it in 1000..3000) 5 else 120 } // 10 minutos, con más de tres callados
+        fun pasar(o: Oido) = Procesador(c).transcribir({ o }, { a, b -> FloatArray(((b - a) * 16_000).toInt()) }, n, 600.0) { _, _ -> }
+        val total = Niveles.cortes(n, 600.0).count { (a, b) -> !Niveles.callado(n, a, b) }
+        assertThrows(Cortado::class.java) { pasar(OidoDePrueba(corta = 12)) }
+        val resto = OidoDePrueba()
+        val s = pasar(resto)
+        assertTrue("no repite lo ya escuchado: ${resto.veces} de $total", resto.veces < total && resto.veces > 0)
+        assertEquals(total, s.sumOf { Regex("Pedazo").findAll(it.texto).count() })
+        assertTrue("nada en el silencio", s.none { it.ini in 125..280 })
+        assertEquals(s.map { it.ini }.sorted(), s.map { it.ini })
+    }
+
+    @Test fun `arma oraciones con los pedacitos del modelo`() {
+        val p = arrayOf(" Ho", "la", ".", " Son", " 3", ".", "500", " pe", "sos", " y", " ya")
+        val x = floatArrayOf(0f, .1f, .2f, .5f, .7f, .8f, .9f, 1f, 1.1f, 3f, 3.2f)
+        val o = OidoLocal.oraciones(p, x, 4.0)
+        assertEquals(listOf("Hola.", "Son 3.500 pesos", "y ya"), o.map { it.texto })
+        assertEquals(3.0, o[2].ini, .01)
+    }
+
+    @Test fun `baja de a pedazos y sigue si se corta`() {
+        val datos = Random(1).nextBytes(900_000)
+        val sha = MessageDigest.getInstance("SHA-256").digest(datos).joinToString("") { "%02x".format(it) }
+        MockWebServer().use { s ->
+            s.dispatcher = object : Dispatcher() {
+                override fun dispatch(request: RecordedRequest): MockResponse {
+                    val desde = request.headers["Range"]?.removePrefix("bytes=")?.removeSuffix("-")?.toInt() ?: 0
+                    return MockResponse.Builder().code(if (desde > 0) 206 else 200).body(Buffer().write(datos, desde, datos.size - desde)).build()
+                }
+            }
+            s.start()
+            val f = File.createTempFile("parte", "").apply { deleteOnExit() }
+            val url = s.url("/m").toString()
+            val b = Bajador()
+            assertThrows(IOException::class.java) { b.bajar(url, f, datos.size.toLong(), {}) { if (it > 300_000) throw IOException("se cortó") } }
+            val iba = f.length()
+            assertTrue("$iba", iba in 300_000..899_999)
+            b.bajar(url, f, datos.size.toLong(), {}) {}
+            s.takeRequest()
+            assertEquals("bytes=$iba-", s.takeRequest().headers["Range"])
+            assertArrayEquals(datos, f.readBytes())
+            assertTrue(b.igual(f, sha) {})
+            f.appendBytes(ByteArray(1))
+            assertFalse(b.igual(f, sha) {})
+        }
+    }
+
+    @Test fun `las formas piden solo lo que definen`() {
+        listOf(Instrucciones.formaTareas, Instrucciones.formaTareasClase, Instrucciones.formaPuntos, Instrucciones.formaEstudio(3), Instrucciones.formaTemas, Instrucciones.formaCierre)
+            .forEach { assertTrue("object" in json.parseToJsonElement(it.esquema).toString()) }
+        assertTrue(Regex(Instrucciones.formaJodas(listOf(1, 5)).regex).matches("1=JODA 5=SERIO"))
+    }
+
+    private companion object {
+        val DICHO = mapOf(
+            "tareas" to """{"tareas":[{"renglon":2,"quien":"Persona 1","que":"mandar el plano del depósito a Ana","cuando":""},{"renglon":3,"quien":"Persona 2","que":"mandar el plano.","cuando":"el viernes"},{"renglon":5,"quien":"Persona 1","que":"ir a comer facturas","cuando":"no se especifica"}]}""",
+            "puntos" to """{"decisiones":[{"renglon":77,"texto":"Cierran el alquiler del local"}],"avisos":[{"renglon":4,"texto":"El alquiler es de 500 mil"},{"renglon":3,"texto":"Mandar el plano del depósito"}],"dudas":[]}""",
+            "temas" to """{"temas":[{"renglon":4,"titulo":"Precio","explicacion":"Hablaron de plata.","puntos":["500 mil por mes"]}]}""",
+            "cierre" to """{"titulo":"Presupuesto del local.","resumen":"Cerraron el precio.","mapa":[{"rama":"Precio","ideas":["500 mil"]},{"rama":"Obra","ideas":["Plano"]}]}""",
+            "revision" to "A=PENDIENTE B=PENDIENTE C=CHISTE",
+            "jodas" to "1=JODA 5=JODA",
+        )
     }
 }

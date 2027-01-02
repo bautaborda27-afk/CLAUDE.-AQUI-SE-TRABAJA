@@ -18,8 +18,7 @@ import app.algrano.datos.Segmento
 import app.algrano.datos.Sesion
 import app.algrano.exportar.Compartir
 import app.algrano.exportar.Formato
-import app.algrano.ia.FallaIa
-import app.algrano.ia.Gemini
+import app.algrano.ia.BajarWorker
 import app.algrano.ia.ProcesarWorker
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -27,7 +26,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
-import java.io.IOException
 import java.util.zip.ZipInputStream
 
 sealed interface Pantalla {
@@ -35,7 +33,7 @@ sealed interface Pantalla {
     data object Grabando : Pantalla
     data class Detalle(val id: String) : Pantalla
     data object Ajustes : Pantalla
-    data object Clave : Pantalla
+    data object Ia : Pantalla
 }
 
 class Contenido(val analisis: Analisis?, val charla: List<Segmento>)
@@ -43,6 +41,7 @@ class Contenido(val analisis: Analisis?, val charla: List<Segmento>)
 class Vista(private val app: Application) : AndroidViewModel(app) {
     private val almacen = (app as App).almacen
     val ajustes = (app as App).ajustes
+    val motores = (app as App).motores
     private val compartir = Compartir(app, almacen)
     val sesiones = almacen.sesiones
 
@@ -107,6 +106,7 @@ class Vista(private val app: Application) : AndroidViewModel(app) {
     }
 
     fun reintentar(id: String, modo: Modo? = null) {
+        if (modo != null) almacen.olvidarPartes(id, soloAnalisis = true)
         almacen.cambiar(id) {
             it.copy(
                 estado = Estado.EN_COLA, aviso = null, modo = modo ?: it.modo,
@@ -116,26 +116,20 @@ class Vista(private val app: Application) : AndroidViewModel(app) {
         ProcesarWorker.encolar(app, id)
     }
 
-    /** Devuelve null si la clave anda, o qué pasó si no. */
-    suspend fun probarClave(clave: String): String? = withContext(Dispatchers.IO) {
-        val c = clave.trim()
-        try {
-            val m = Gemini(BuildConfig.GEMINI_BASE, c).modelos()
-            ajustes.modelosBuenos = m.buenos
-            ajustes.modelosLivianos = m.livianos
-            ajustes.guardarClave(c)
-            sesiones.value.filter { it.estado == Estado.SIN_CLAVE || it.estado == Estado.ERROR && "clave" in it.aviso.orEmpty() }
-                .forEach { reintentar(it.id) }
-            null
-        } catch (_: FallaIa.ClaveInvalida) {
-            "Google dice que esa clave no es válida. Fijate de copiarla entera."
-        } catch (e: FallaIa) {
-            e.message
-        } catch (_: IOException) {
-            "No hay conexión. Probá de nuevo cuando tengas internet."
-        } catch (_: IllegalArgumentException) {
-            "Esa clave tiene caracteres raros. Copiala de nuevo."
-        }
+    fun bajarIa(soloWifi: Boolean) {
+        ajustes.soloWifi = soloWifi
+        BajarWorker.empezar(app, soloWifi)
+    }
+
+    fun pausarIa() = BajarWorker.pausar(app)
+
+    fun borrarIa() {
+        BajarWorker.pausar(app)
+        viewModelScope.launch(Dispatchers.IO) { motores.borrar() }
+    }
+
+    fun nombrar(id: String, antes: String, ahora: String) {
+        if (ahora.isNotBlank()) viewModelScope.launch(Dispatchers.IO) { almacen.nombrar(id, antes, ahora.trim()) }
     }
 
     fun sumarTexto(texto: String, modo: Modo) {

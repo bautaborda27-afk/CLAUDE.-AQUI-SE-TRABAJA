@@ -7,13 +7,14 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -22,6 +23,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -29,7 +32,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -37,15 +39,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import app.algrano.BuildConfig
+import app.algrano.datos.Grano
 import app.algrano.datos.Sesion
+import app.algrano.datos.Tramo
 import app.algrano.exportar.Compartir
 import app.algrano.exportar.Formato
-import kotlinx.coroutines.launch
+import app.algrano.ia.EstadoIa
+import app.algrano.ia.FaseIa
+import app.algrano.ia.Motores
 
 @Composable
 private fun campos() = OutlinedTextFieldDefaults.colors(
@@ -70,70 +75,106 @@ private fun Renglon(titulo: String, detalle: String, icono: ImageVector? = null,
     }
 }
 
+/** Dónde se baja, se pausa y se borra la IA. */
 @Composable
-fun PantallaClave(tieneClave: Boolean, onVolver: () -> Unit, onProbar: suspend (String) -> String?, onLista: () -> Unit, onPegar: () -> String?) {
-    var clave by rememberSaveable { mutableStateOf("") }
-    var error by remember { mutableStateOf<String?>(null) }
-    var probando by remember { mutableStateOf(false) }
-    val alcance = rememberCoroutineScope()
-    val web = LocalUriHandler.current
-
-    Column(Modifier.fillMaxSize().background(c.fondo).statusBarsPadding().imePadding()) {
+fun PantallaIa(
+    ia: EstadoIa, faltaLugar: Long, pocaMemoria: Boolean, soloWifiInicial: Boolean,
+    onVolver: () -> Unit, onBajar: (Boolean) -> Unit, onPausar: () -> Unit, onBorrar: () -> Unit,
+) {
+    var soloWifi by rememberSaveable { mutableStateOf(soloWifiInicial) }
+    val lista = ia.fase == FaseIa.LISTA
+    val andando = ia.fase != FaseIa.FALTA && !lista
+    Column(Modifier.fillMaxSize().background(c.fondo).statusBarsPadding()) {
         Encabezado(onVolver)
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
-            Text("Conectar la IA", style = Letra.titulo, color = c.tinta)
+            Text(if (lista) "La IA vive en tu teléfono" else "Traé la IA a tu teléfono", style = Letra.titulo, color = c.tinta)
             Text(
-                "Para transcribir y resumir, Al Grano usa Gemini, de Google. Necesitás una clave propia: hay una gratis y se hace una sola vez.",
-                Modifier.padding(top = 8.dp), style = Letra.texto, color = c.suave,
+                if (lista) "Transcribe y resume sin internet. Podés probarla en modo avión: lo que grabás no sale de acá."
+                else "Transcribe y resume acá adentro, sin cuentas y sin mandar tu audio a ningún lado. Internet hace falta una sola vez, para bajarla.",
+                Modifier.padding(top = 8.dp), style = Letra.grande, color = c.suave,
             )
-            Paso(1, "Abrí Google AI Studio y entrá con tu cuenta de Google.")
-            Boton("Abrir AI Studio", Modifier.padding(start = 40.dp, top = 10.dp), fondo = c.campo, tinta = c.sobreCampo, alto = 48) { web.openUri("https://aistudio.google.com/apikey") }
-            Paso(2, "Tocá \"Create API key\" (o \"Crear clave de API\") y copiala.")
-            Paso(3, "Volvé acá y pegala.")
-            OutlinedTextField(
-                clave, { clave = it; error = null }, Modifier.fillMaxWidth().padding(start = 40.dp, top = 10.dp),
-                label = { Text(if (tieneClave) "Clave nueva" else "Tu clave", style = Letra.chica) }, singleLine = true, isError = error != null,
-                visualTransformation = PasswordVisualTransformation(), shape = RoundedCornerShape(16.dp), colors = campos(), textStyle = Letra.texto,
-                trailingIcon = { BotonIcono(Iconos.Pegar, "Pegar") { onPegar()?.let { clave = it.trim(); error = null } } },
-            )
-            error?.let { Text(it, Modifier.padding(start = 40.dp, top = 6.dp), style = Letra.chica, color = c.colorado) }
-            Text(
-                "Ojo con lo confidencial: con la clave gratis, Google puede usar lo que le mandás para mejorar sus productos, y puede revisarlo una persona. Si activás el pago en AI Studio, ya no lo usan para eso.",
-                Modifier.padding(top = 24.dp, bottom = 20.dp), style = Letra.chica, color = c.suave,
-            )
-        }
-        Boton(
-            if (probando) "Probando la clave" else "Probar y guardar",
-            Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 12.dp), activo = clave.isNotBlank() && !probando,
-        ) {
-            probando = true
-            alcance.launch {
-                error = onProbar(clave)
-                probando = false
-                if (error == null) onLista()
+            Column(Modifier.fillMaxWidth().padding(top = 24.dp).clip(RoundedCornerShape(24.dp)).background(c.campo).padding(horizontal = 18.dp, vertical = 22.dp)) {
+                val onda = remember { List(60) { i -> (110 + 130 * kotlin.math.abs(kotlin.math.sin(i * .7) * kotlin.math.cos(i * .19))).toInt() } }
+                val llenos = (ia.avance * 100).toInt()
+                TiraDeGranos(
+                    onda, remember(llenos) { listOf(Tramo(0, llenos, Grano.IMPORTANTE), Tramo(llenos, 100, Grano.NORMAL)) }, 100,
+                    Modifier.fillMaxWidth().height(56.dp), normal = c.sobreCampo.copy(alpha = .28f),
+                )
+                Row(Modifier.padding(top = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        when (ia.fase) {
+                            FaseIa.LISTA -> "Lista para usar"
+                            FaseIa.BAJANDO -> "Bajando"
+                            FaseIa.REVISANDO -> "Revisando que llegó bien"
+                            FaseIa.ESPERANDO -> "En espera"
+                            FaseIa.FALTA -> if (ia.hecho > 0) "En pausa" else "Sin bajar"
+                        },
+                        Modifier.weight(1f), style = Letra.firme, color = c.sobreCampo,
+                    )
+                    Text(if (lista) gigas(Motores.TOTAL) else "${gigas(ia.hecho)} de ${gigas(Motores.TOTAL)}", style = Letra.chica, color = c.sobreCampo)
+                }
+                ia.aviso?.let { Text(it, Modifier.padding(top = 6.dp), style = Letra.chica, color = c.sobreCampo.copy(alpha = .8f)) }
             }
+            if (!lista) Row(
+                Modifier.fillMaxWidth().padding(top = 14.dp).clip(RoundedCornerShape(18.dp))
+                    .toggleable(soloWifi, role = Role.Switch) { soloWifi = it; if (andando) onBajar(it) }.padding(horizontal = 4.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f).padding(end = 12.dp)) {
+                    Text("Bajar solo con Wi-Fi", style = Letra.fila, color = c.tinta)
+                    Text("Si lo apagás, usa tus datos: son 3,2 GB.", style = Letra.chica, color = c.suave)
+                }
+                Switch(
+                    soloWifi, null,
+                    colors = SwitchDefaults.colors(
+                        checkedTrackColor = c.grano, checkedThumbColor = c.sobreGrano, uncheckedTrackColor = c.fondo, uncheckedThumbColor = c.suave, uncheckedBorderColor = c.suave,
+                    ),
+                )
+            }
+            if (faltaLugar > 0 && !lista) Text(
+                "Te faltan ${gigas(faltaLugar)} libres en el teléfono. Borrá algo antes de seguir.", Modifier.padding(top = 12.dp), style = Letra.texto, color = c.colorado,
+            )
+            if (pocaMemoria) Text(
+                "Este teléfono tiene poca memoria RAM. La transcripción debería andar, pero el resumen puede no entrar.",
+                Modifier.padding(top = 12.dp), style = Letra.texto, color = c.tinta,
+            )
+            Text(
+                "Una charla de una hora puede llevar entre 20 minutos y una hora, según el teléfono. Trabaja de fondo y te avisa.",
+                Modifier.padding(top = 18.dp), style = Letra.chica, color = c.suave,
+            )
+            Text(
+                "Escucha con Parakeet, de Nvidia y Moondream. Reconoce las voces con WeSpeaker. Entiende con Gemma 4, de Google. Son modelos abiertos que corren acá adentro.",
+                Modifier.padding(top = 10.dp, bottom = 20.dp), style = Letra.chica, color = c.suave,
+            )
+        }
+        val m = Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 12.dp)
+        when {
+            lista -> Boton("Borrar la IA y liberar espacio", m, fondo = c.fondo, tinta = c.colorado, onClick = onBorrar)
+            andando -> Boton("Pausar", m, Iconos.Pausa, fondo = c.campo, tinta = c.sobreCampo, onClick = onPausar)
+            else -> Boton(if (ia.hecho > 0) "Seguir bajando" else "Bajar la IA (${gigas(Motores.TOTAL)})", m, Iconos.Bajar, activo = faltaLugar == 0L) { onBajar(soloWifi) }
         }
     }
 }
 
-@Composable
-private fun Paso(n: Int, t: String) {
-    Row(Modifier.padding(top = 22.dp)) {
-        Text("$n", Modifier.size(width = 40.dp, height = 28.dp), style = Letra.seccion, color = c.tostado)
-        Text(t, Modifier.padding(top = 2.dp), style = Letra.texto, color = c.tinta)
-    }
-}
+private fun gigas(b: Long): String =
+    if (b < 950_000_000) "${b / 1_000_000} MB" else "%.1f GB".format(java.util.Locale("es", "AR"), b / 1e9)
 
 @Composable
-fun PantallaAjustes(tieneClave: Boolean, sinLimiteBateria: Boolean, onVolver: () -> Unit, onClave: () -> Unit, onBateria: () -> Unit) {
+fun PantallaAjustes(ia: EstadoIa, sinLimiteBateria: Boolean, onVolver: () -> Unit, onIa: () -> Unit, onBateria: () -> Unit) {
     val ctx = LocalContext.current
     Column(Modifier.fillMaxSize().background(c.fondo).statusBarsPadding()) {
         Encabezado(onVolver)
         Column(Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(horizontal = 8.dp).padding(bottom = 24.dp)) {
             Text("Ajustes", Modifier.padding(horizontal = 12.dp).padding(bottom = 10.dp), style = Letra.titulo, color = c.tinta)
             Renglon(
-                "Inteligencia artificial", if (tieneClave) "Conectada. Tocá para cambiar la clave." else "Falta conectarla. Es gratis.", onClick = onClave,
-            ) { if (tieneClave) Casilla(true) else Icon(Iconos.Flecha, null, Modifier.size(20.dp), tint = c.suave) }
+                "Inteligencia artificial",
+                when (ia.fase) {
+                    FaseIa.LISTA -> "Está en el teléfono y funciona sin internet."
+                    FaseIa.FALTA -> "Falta bajarla. Se hace una sola vez."
+                    else -> "Bajando, ${(ia.avance * 100).toInt()}%"
+                },
+                onClick = onIa,
+            ) { if (ia.fase == FaseIa.LISTA) Casilla(true) else Icon(Iconos.Flecha, null, Modifier.size(20.dp), tint = c.suave) }
             Renglon(
                 "Grabar con la pantalla apagada",
                 if (sinLimiteBateria) "Permitido. El ahorro de batería no la va a cortar." else "Permitile a Al Grano saltear el ahorro de batería para que no se corte.",
@@ -148,7 +189,7 @@ fun PantallaAjustes(tieneClave: Boolean, sinLimiteBateria: Boolean, onVolver: ()
             ) { Icon(Iconos.Flecha, null, Modifier.size(20.dp), tint = c.suave) }
             Renglon(
                 "Dónde queda todo",
-                "Las grabaciones y los resúmenes se guardan solo en este teléfono. Para transcribir y resumir, el audio y los archivos se mandan a Gemini, de Google. Si desinstalás la app, se borra todo.",
+                "Solo en este teléfono: el audio, lo transcripto y los resúmenes. Nada se manda a internet, salvo lo que compartas vos. Si desinstalás la app, se borra todo.",
                 onClick = null,
             )
             Text("Versión ${BuildConfig.VERSION_NAME}", Modifier.padding(horizontal = 12.dp, vertical = 16.dp), style = Letra.chica, color = c.suave)
@@ -216,12 +257,17 @@ fun Confirmar(titulo: String, texto: String, si: String, no: String, peligro: Bo
 }
 
 @Composable
-fun CambiarTitulo(actual: String, onListo: (String) -> Unit, onCerrar: () -> Unit) {
+fun CambiarTexto(titulo: String, actual: String, onListo: (String) -> Unit, onCerrar: () -> Unit, ayuda: String? = null) {
     var t by rememberSaveable { mutableStateOf(actual) }
     AlertDialog(
         onCerrar, containerColor = c.papel, shape = RoundedCornerShape(24.dp),
-        title = { Text("Cambiar el título", style = Letra.seccion, color = c.tinta) },
-        text = { OutlinedTextField(t, { t = it }, Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp), colors = campos(), textStyle = Letra.texto) },
+        title = { Text(titulo, style = Letra.seccion, color = c.tinta) },
+        text = {
+            Column {
+                OutlinedTextField(t, { t = it }, Modifier.fillMaxWidth(), singleLine = ayuda != null, shape = RoundedCornerShape(16.dp), colors = campos(), textStyle = Letra.texto)
+                if (ayuda != null) Text(ayuda, Modifier.padding(top = 10.dp), style = Letra.chica, color = c.suave)
+            }
+        },
         confirmButton = { TextButton({ onListo(t) }, enabled = t.isNotBlank()) { Text("Guardar", style = Letra.firme, color = c.tostado) } },
         dismissButton = { TextButton(onCerrar) { Text("Cancelar", style = Letra.firme, color = c.suave) } },
     )

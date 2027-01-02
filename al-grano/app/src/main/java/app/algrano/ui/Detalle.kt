@@ -138,7 +138,7 @@ private enum class Solapa(val t: String) { RESUMEN("Lo importante"), REPASO("Rep
 @Composable
 fun PantallaDetalle(
     s: Sesion, contenido: Contenido?, audio: File, onVolver: () -> Unit, onTildar: (Int) -> Unit, onCompartir: () -> Unit,
-    onRenombrar: () -> Unit, onBorrar: () -> Unit, onReintentar: (Modo?) -> Unit, onClave: () -> Unit,
+    onRenombrar: () -> Unit, onBorrar: () -> Unit, onReintentar: (Modo?) -> Unit, onIa: () -> Unit, onNombrar: (String) -> Unit = {},
     solapaInicial: Int = 0,
 ) {
     val rep = remember(s.id) { Reproductor() }
@@ -169,7 +169,7 @@ fun PantallaDetalle(
                     )
                 }
                 if (s.tieneAudio && s.onda.isNotEmpty()) Tocadiscos(s, rep, audio)
-                if (s.estado != Estado.LISTO) Situacion(s, { onReintentar(null) }, onClave)
+                if (s.estado != Estado.LISTO) Situacion(s, { onReintentar(null) }, onIa)
                 if (solapas.size > 1) Row(
                     Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, top = 12.dp),
                     horizontalArrangement = Arrangement.spacedBy(22.dp),
@@ -187,7 +187,7 @@ fun PantallaDetalle(
                 Solapa.RESUMEN -> importante(s, a!!, onTildar, irA)
                 Solapa.REPASO -> itemsIndexed(a!!.repaso) { i, p -> Tarjeta(i, p) }
                 Solapa.MAPA -> item("mapa") { Mapa(a!!.mapa, Modifier.fillParentMaxHeight(.82f)) }
-                Solapa.CHARLA -> charla(contenido!!.charla, irA)
+                Solapa.CHARLA -> charla(contenido!!.charla, irA, onNombrar)
                 null -> Unit
             }
             item("fin") { Box(Modifier.navigationBarsPadding().height(36.dp)) }
@@ -246,30 +246,29 @@ private fun Tocadiscos(s: Sesion, rep: Reproductor, audio: File) {
 }
 
 @Composable
-private fun Situacion(s: Sesion, onReintentar: () -> Unit, onClave: () -> Unit) {
+private fun Situacion(s: Sesion, onReintentar: () -> Unit, onIa: () -> Unit) {
     Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 20.dp)) {
         Text(
             when (s.estado) {
                 Estado.ERROR -> "No pude terminar"
-                Estado.SIN_CLAVE -> "Falta conectar la IA"
-                else -> estado(s.copy(aviso = null))
+                else -> estado(s.copy(aviso = null, partes = 0))
             },
             style = Letra.seccion, color = if (s.estado == Estado.ERROR) c.colorado else c.tinta,
         )
         val detalle = when {
-            s.estado == Estado.SIN_CLAVE -> "La grabación está a salvo en el teléfono. Conectá la IA y la proceso enseguida."
+            s.estado == Estado.SIN_IA -> "Lo que grabaste está a salvo. Cuando la IA termine de bajar, lo proceso solo."
             s.aviso != null -> s.aviso
-            s.estado == Estado.EN_COLA -> "Empieza solo apenas haya internet."
-            else -> "Podés salir de la app. Te aviso cuando esté."
+            s.estado == Estado.EN_COLA -> "Empieza solo, en un momento."
+            else -> "Podés apagar la pantalla o usar otra app. Te aviso cuando esté."
         }
         Text(detalle, Modifier.padding(top = 4.dp), style = Letra.texto, color = c.suave)
         if (s.trabajando && s.estado != Estado.EN_COLA) {
             val m = Modifier.fillMaxWidth().padding(top = 16.dp).height(6.dp).clip(CircleShape)
-            if (s.estado == Estado.TRANSCRIBIENDO && s.partes > 1)
-                LinearProgressIndicator({ (s.parte - .5f) / s.partes }, m, color = c.grano, trackColor = c.raya, drawStopIndicator = {})
+            if (s.partes > 1)
+                LinearProgressIndicator({ s.parte.toFloat() / s.partes }, m, color = c.grano, trackColor = c.raya, drawStopIndicator = {})
             else LinearProgressIndicator(m, color = c.grano, trackColor = c.raya)
         }
-        if (s.estado == Estado.SIN_CLAVE) Boton("Conectar la IA", Modifier.padding(top = 16.dp), onClick = onClave)
+        if (s.estado == Estado.SIN_IA) Boton("Bajar la IA", Modifier.padding(top = 16.dp), onClick = onIa)
         else if (s.estado == Estado.ERROR || s.estado == Estado.EN_COLA && s.aviso != null)
             Boton("Probar de nuevo", Modifier.padding(top = 16.dp), onClick = onReintentar)
     }
@@ -383,7 +382,8 @@ private fun Tarjeta(i: Int, p: Pregunta) {
     }
 }
 
-private fun LazyListScope.charla(l: List<Segmento>, irA: ((Int) -> Unit)?) {
+private fun LazyListScope.charla(l: List<Segmento>, irA: ((Int) -> Unit)?, onNombrar: (String) -> Unit) {
+    val varias = l.any { it.quien != l[0].quien }
     // Juntar las jodas seguidas en un solo renglón plegado.
     val bloques = mutableListOf<List<Segmento>>()
     l.forEach { s ->
@@ -391,31 +391,34 @@ private fun LazyListScope.charla(l: List<Segmento>, irA: ((Int) -> Unit)?) {
         if (s.joda && u != null && u.last().joda) bloques[bloques.size - 1] = u + s else bloques += listOf(s)
     }
     itemsIndexed(bloques) { i, b ->
-        if (b[0].joda) Jodas(b, irA)
+        if (b[0].joda) Jodas(b, irA, if (varias) onNombrar else null)
         else {
             val previo = bloques.getOrNull(i - 1)?.last()
-            Linea(b[0], previo == null || previo.joda || previo.quien != b[0].quien, irA)
+            Linea(b[0], previo == null || previo.joda || previo.quien != b[0].quien, irA, if (varias) onNombrar else null)
         }
     }
 }
 
 @Composable
-private fun Linea(s: Segmento, conNombre: Boolean, irA: ((Int) -> Unit)?) {
+private fun Linea(s: Segmento, conNombre: Boolean, irA: ((Int) -> Unit)?, onNombrar: ((String) -> Unit)?) {
     Column(
         Modifier.fillMaxWidth().padding(horizontal = 8.dp).clip(RoundedCornerShape(14.dp))
             .tocable("Escuchar desde acá", activo = irA != null) { irA?.invoke(s.ini) }
             .padding(start = 12.dp, end = 12.dp, top = if (conNombre) 12.dp else 3.dp, bottom = 3.dp),
     ) {
         if (conNombre) Row(Modifier.padding(bottom = 2.dp)) {
-            Text(s.quien, Modifier.weight(1f), style = Letra.firme, color = c.tinta)
-            Text(reloj(s.ini), style = Letra.chica, color = c.suave)
+            if (onNombrar != null) Text(
+                s.quien, Modifier.clip(RoundedCornerShape(8.dp)).tocable("Ponerle nombre a ${s.quien}") { onNombrar(s.quien) }, style = Letra.firme, color = c.tinta,
+                textDecoration = if (s.quien.startsWith("Persona ")) TextDecoration.Underline else null,
+            )
+            Text(reloj(s.ini), Modifier.weight(1f), style = Letra.chica, color = c.suave, textAlign = androidx.compose.ui.text.style.TextAlign.End)
         }
         Text(s.texto, style = Letra.texto, color = if (s.joda) c.suave else c.tinta)
     }
 }
 
 @Composable
-private fun Jodas(l: List<Segmento>, irA: ((Int) -> Unit)?) {
+private fun Jodas(l: List<Segmento>, irA: ((Int) -> Unit)?, onNombrar: ((String) -> Unit)?) {
     var abierto by rememberSaveable(l[0].ini) { mutableStateOf(false) }
     Column(Modifier.padding(vertical = 6.dp)) {
         Row(
@@ -431,7 +434,7 @@ private fun Jodas(l: List<Segmento>, irA: ((Int) -> Unit)?) {
                 Modifier.padding(start = 10.dp), style = Letra.chica, color = c.suave,
             )
         }
-        AnimatedVisibility(abierto) { Column { l.forEachIndexed { i, s -> Linea(s, i == 0 || l[i - 1].quien != s.quien, irA) } } }
+        AnimatedVisibility(abierto) { Column { l.forEachIndexed { i, s -> Linea(s, i == 0 || l[i - 1].quien != s.quien, irA, onNombrar) } } }
     }
 }
 

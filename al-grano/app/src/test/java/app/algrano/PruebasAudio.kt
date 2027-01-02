@@ -45,16 +45,16 @@ class PruebasAudio {
 
     @Test fun `corta en el momento callado`() {
         val n = ByteArray(25 * 60 * 10) { 120 }
-        for (i in 5600..5610) n[i] = 3 // silencio a los 9:20
+        for (i in 170..175) n[i] = 3 // silencio a los 17 segundos
         val c = Niveles.cortes(n, 1500.0)
-        assertEquals(560.5, c[0].second, .6)
+        assertEquals(17.3, c[0].second, .4)
         assertEquals(0.0, c[0].first, 0.0)
         assertEquals(1500.0, c.last().second, 0.0)
         c.zipWithNext().forEach { (a, b) -> assertEquals(a.second, b.first, 0.0) }
-        assertTrue(c.all { it.second - it.first <= 720 })
+        assertTrue(c.all { it.second - it.first <= 24 })
     }
 
-    @Test fun `una grabacion corta va entera`() = assertEquals(listOf(0.0 to 700.0), Niveles.cortes(ByteArray(7000), 700.0))
+    @Test fun `una grabacion corta va entera`() = assertEquals(listOf(0.0 to 20.0), Niveles.cortes(ByteArray(200), 20.0))
 
     @Test fun `reconoce cuando no habla nadie`() {
         val n = ByteArray(6000) { 10 }

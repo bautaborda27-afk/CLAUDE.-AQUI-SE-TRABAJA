@@ -56,13 +56,13 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.algrano.audio.GrabacionService
 import app.algrano.datos.Modo
-import app.algrano.ui.CambiarTitulo
+import app.algrano.ui.CambiarTexto
 import app.algrano.ui.Confirmar
 import app.algrano.ui.HojaCompartir
 import app.algrano.ui.HojaSumar
 import app.algrano.ui.Letra
 import app.algrano.ui.PantallaAjustes
-import app.algrano.ui.PantallaClave
+import app.algrano.ui.PantallaIa
 import app.algrano.ui.PantallaDetalle
 import app.algrano.ui.PantallaGrabando
 import app.algrano.ui.PantallaInicio
@@ -101,7 +101,7 @@ private fun ComponentActivity.Raiz(v: Vista, atajo: androidx.compose.runtime.Mut
     val pila by v.pila.collectAsStateWithLifecycle()
     val sesiones by v.sesiones.collectAsStateWithLifecycle()
     val enCurso by GrabacionService.enCurso.collectAsStateWithLifecycle()
-    val clave by v.ajustes.clave.collectAsStateWithLifecycle()
+    val ia by v.motores.estado.collectAsStateWithLifecycle()
     val mensaje by v.mensaje.collectAsStateWithLifecycle()
     val ocupado by v.ocupado.collectAsStateWithLifecycle()
     val avisos = remember { SnackbarHostState() }
@@ -114,6 +114,8 @@ private fun ComponentActivity.Raiz(v: Vista, atajo: androidx.compose.runtime.Mut
     var compartir by rememberSaveable { mutableStateOf<String?>(null) }
     var borrar by rememberSaveable { mutableStateOf<String?>(null) }
     var renombrar by rememberSaveable { mutableStateOf<String?>(null) }
+    var nombrar by rememberSaveable { mutableStateOf<Pair<String, String>?>(null) }
+    var borrarIa by rememberSaveable { mutableStateOf(false) }
 
     val energia = remember { getSystemService(PowerManager::class.java) }
     var libre by remember { mutableStateOf(energia.isIgnoringBatteryOptimizations(packageName)) }
@@ -188,25 +190,30 @@ private fun ComponentActivity.Raiz(v: Vista, atajo: androidx.compose.runtime.Mut
         ) { p ->
             when (val x = p.last()) {
                 Pantalla.Inicio -> PantallaInicio(
-                    sesiones, enCurso, clave != null, v.ajustes.modo, ::grabar, { sumar = it }, { v.ir(Pantalla.Detalle(it)) }, v::tildar,
-                    { v.ir(Pantalla.Ajustes) }, { v.ir(Pantalla.Clave) }, v::exportarJuntas,
+                    sesiones, enCurso, ia, v.ajustes.modo, ::grabar, { sumar = it }, { v.ir(Pantalla.Detalle(it)) }, v::tildar,
+                    { v.ir(Pantalla.Ajustes) }, { v.ir(Pantalla.Ia) }, v::exportarJuntas,
                 )
                 Pantalla.Grabando -> PantallaGrabando(enCurso, v::volver, v::ordenar)
-                Pantalla.Ajustes -> PantallaAjustes(clave != null, libre, v::volver, { v.ir(Pantalla.Clave) }, ::abrirBateria)
-                Pantalla.Clave -> PantallaClave(clave != null, v::volver, v::probarClave, { v.volver(); v.decir("Listo, la IA quedó conectada") }, ::pegar)
+                Pantalla.Ajustes -> PantallaAjustes(ia, libre, v::volver, { v.ir(Pantalla.Ia) }, ::abrirBateria)
+                Pantalla.Ia -> PantallaIa(
+                    ia, remember(ia.fase) { v.motores.lugarQueFalta() }, v.motores.pocaMemoria, v.ajustes.soloWifi,
+                    v::volver, v::bajarIa, v::pausarIa, { borrarIa = true },
+                )
                 is Pantalla.Detalle -> {
                     val s = sesiones.firstOrNull { it.id == x.id }
                     if (s != null) {
-                        val contenido by produceState<Contenido?>(null, s.id, s.estado) { value = v.contenido(s.id) }
+                        val contenido by produceState<Contenido?>(null, s.id, s.estado, s.version) { value = v.contenido(s.id) }
                         PantallaDetalle(
                             s, contenido, v.audio(s.id), v::volver, { v.tildar(s.id, it) }, { compartir = s.id }, { renombrar = s.id }, { borrar = s.id },
-                            { v.reintentar(s.id, it) }, { v.ir(Pantalla.Clave) },
+                            { v.reintentar(s.id, it) }, { v.ir(Pantalla.Ia) }, { nombrar = s.id to it },
                         )
                     }
                 }
             }
         }
-        SnackbarHost(avisos, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(8.dp)) {
+        // En el inicio va arriba de la barra, para no tapar el botón de grabar.
+        val piso = if (actual == Pantalla.Inicio) 160.dp else 8.dp
+        SnackbarHost(avisos, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(start = 8.dp, end = 8.dp, bottom = piso)) {
             Snackbar(shape = RoundedCornerShape(16.dp), containerColor = c.tinta, contentColor = c.fondo) { Text(it.visuals.message, style = Letra.texto) }
         }
     }
@@ -247,6 +254,16 @@ private fun ComponentActivity.Raiz(v: Vista, atajo: androidx.compose.runtime.Mut
         )
     }
     renombrar?.let { id ->
-        CambiarTitulo(sesiones.firstOrNull { it.id == id }?.let { nombre(it) }.orEmpty(), { renombrar = null; v.renombrar(id, it) }, { renombrar = null })
+        CambiarTexto("Cambiar el título", sesiones.firstOrNull { it.id == id }?.let { nombre(it) }.orEmpty(), { renombrar = null; v.renombrar(id, it) }, { renombrar = null })
     }
+    nombrar?.let { (id, antes) ->
+        CambiarTexto(
+            "¿Quién es $antes?", if (antes.startsWith("Persona ")) "" else antes, { nombrar = null; v.nombrar(id, antes, it) }, { nombrar = null },
+            "Lo cambio en toda la charla, las tareas y el resumen.",
+        )
+    }
+    if (borrarIa) Confirmar(
+        "¿Borrar la IA?", "Liberás unos 4 GB. Tus grabaciones y resúmenes quedan, pero para procesar algo nuevo vas a tener que bajarla otra vez.", "Borrar", "Cancelar", peligro = true,
+        onSi = { borrarIa = false; v.borrarIa() }, onNo = { borrarIa = false },
+    )
 }

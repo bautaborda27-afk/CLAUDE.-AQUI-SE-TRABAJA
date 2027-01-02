@@ -3,6 +3,7 @@ package app.algrano.datos
 import android.content.Context
 import android.util.AtomicFile
 import app.algrano.audio.Adts
+import app.algrano.ia.Cuaderno
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.serialization.KSerializer
@@ -76,11 +77,36 @@ class Almacen(ctx: Context) {
 
     fun analisis(id: String): Analisis? = leer(File(raiz, "$id/analisis.json"), Analisis.serializer())
 
-    fun guardarParte(id: String, n: Int, t: List<Segmento>) =
-        escribir(File(carpetaPartes(id), "%03d.json".format(n)), ListSerializer(Segmento.serializer()), t)
+    /** Las anotaciones de un trabajo a medio hacer. Se borran cuando termina. */
+    fun cuaderno(id: String) = object : Cuaderno {
+        override fun <T> leer(hoja: String, s: KSerializer<T>): T? = leer(File(carpetaPartes(id), "$hoja.json"), s)
+        override fun <T> anotar(hoja: String, s: KSerializer<T>, v: T) = escribir(File(carpetaPartes(id), "$hoja.json"), s, v)
+    }
 
-    fun parte(id: String, n: Int): List<Segmento>? =
-        leer(File(carpetaPartes(id), "%03d.json".format(n)), ListSerializer(Segmento.serializer()))
+    /** Con [soloAnalisis] conserva lo ya transcripto o leído. */
+    fun olvidarPartes(id: String, soloAnalisis: Boolean = false) {
+        carpetaPartes(id).listFiles().orEmpty().filter { !soloAnalisis || it.name.startsWith("nota") || it.name.startsWith("cierre") }.forEach { it.delete() }
+    }
+
+    /** "Persona 2" pasa a ser "Martín" en todos lados. */
+    fun nombrar(id: String, antes: String, ahora: String) {
+        val n = Regex("\\b${Regex.escape(antes)}\\b")
+        fun String.con() = replace(n, Regex.escapeReplacement(ahora))
+        fun Punto.con() = copy(texto = texto.con())
+        fun Nodo.con(): Nodo = Nodo(texto.con(), hijos.map { it.con() })
+        guardarTranscripcion(id, transcripcion(id).map { it.copy(quien = if (it.quien == antes) ahora else it.quien) })
+        analisis(id)?.let { a ->
+            guardarAnalisis(
+                id,
+                a.copy(
+                    resumen = a.resumen.con(), participantes = a.participantes.map { it.con() }.distinct(), decisiones = a.decisiones.map { it.con() },
+                    tenerEnCuenta = a.tenerEnCuenta.map { it.con() }, dudas = a.dudas.map { it.con() },
+                    temas = a.temas.map { t -> t.copy(explicacion = t.explicacion.con(), puntos = t.puntos.map { it.con() }) }, mapa = a.mapa.con(),
+                ),
+            )
+        }
+        cambiar(id) { s -> s.copy(tareas = s.tareas.map { it.copy(texto = it.texto.con(), responsable = it.responsable?.con()) }, version = s.version + 1) }
+    }
 
     /**
      * Si el teléfono se apagó o el sistema mató la app en medio de una grabación, el audio ya está

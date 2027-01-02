@@ -12,14 +12,14 @@ object Niveles {
     fun leer(f: File): ByteArray = if (f.exists()) f.readBytes() else ByteArray(0)
 
     /**
-     * Parte el audio en tramos de hasta [maximo] segundos, cortando en el momento más callado
-     * del último minuto y medio para no partir una frase al medio.
+     * Parte el audio en pedazos de entre [minimo] y [maximo] segundos, cortando en el momento más
+     * callado para no partir una palabra al medio.
      */
-    fun cortes(niveles: ByteArray, duracion: Double, maximo: Int = 600, ventana: Int = 90): List<Pair<Double, Double>> {
+    fun cortes(niveles: ByteArray, duracion: Double, minimo: Int = 12, maximo: Int = 24): List<Pair<Double, Double>> {
         val r = mutableListOf<Pair<Double, Double>>()
         var ini = 0.0
-        while (duracion - ini > maximo * 1.2) {
-            val fin = masCallado(niveles, ini + maximo - ventana, ini + maximo)
+        while (duracion - ini > maximo) {
+            val fin = masCallado(niveles, ini + minimo, ini + maximo)
             r += ini to fin
             ini = fin
         }

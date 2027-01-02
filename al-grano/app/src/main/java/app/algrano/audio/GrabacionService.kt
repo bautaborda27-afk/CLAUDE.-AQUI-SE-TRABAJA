@@ -188,7 +188,6 @@ class GrabacionService : Service() {
                 it.copy(estado = Estado.EN_COLA, duracionMs = duracion, marcas = marcas.toList(), aviso = error,
                     onda = Niveles.onda(Niveles.leer(almacen.niveles(id)), 240))
             }
-            ProcesarWorker.encolar(this, id)
         } else {
             almacen.borrar(id)
         }
@@ -196,6 +195,9 @@ class GrabacionService : Service() {
         Handler(mainLooper).post {
             if (sirve) _terminada.value = id else if (error != null) _error.value = error
             _enCurso.value = null
+            // Antes de soltar el primer plano: así Android deja que el procesamiento también lo use.
+            if (sirve) ProcesarWorker.encolar(this, id)
+            ProcesarWorker.encolarPendientes(this)
             hilo = null
             terminar = false
             pausada = false

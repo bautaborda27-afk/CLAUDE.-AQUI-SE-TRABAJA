@@ -19,12 +19,17 @@ class EscritorAac(audio: File, niveles: File) : Closeable {
     private val salidaNiveles = FileOutputStream(niveles)
     private var codec = arrancarCodec()
     private val info = MediaCodec.BufferInfo()
+    /** Muestras recibidas y muestras ya entregadas al compresor. */
+    private var recibidas = 0L
     private var muestras = 0L
+    /** Se junta medio segundo antes de comprimir: menos idas y vueltas, menos batería. */
+    private val tanda = ShortArray(TANDA)
+    private var juntadas = 0
     private var suma = 0.0
     private var sumadas = 0
     private var cuadro = ByteArray(2048)
 
-    val duracionMs get() = muestras * 1000 / Adts.HZ
+    val duracionMs get() = recibidas * 1000 / Adts.HZ
 
     /** Último nivel medido, de 0 a 1. */
     @Volatile var nivel = 0f
@@ -39,7 +44,7 @@ class EscritorAac(audio: File, niveles: File) : Closeable {
         val f = MediaFormat.createAudioFormat(MediaFormat.MIMETYPE_AUDIO_AAC, Adts.HZ, 1).apply {
             setInteger(MediaFormat.KEY_AAC_PROFILE, MediaCodecInfo.CodecProfileLevel.AACObjectLC)
             setInteger(MediaFormat.KEY_BIT_RATE, 32_000)
-            setInteger(MediaFormat.KEY_MAX_INPUT_SIZE, 16_384)
+            setInteger(MediaFormat.KEY_MAX_INPUT_SIZE, TANDA * 2)
         }
         var ultimo: Exception? = null
         repeat(8) { n ->
@@ -60,14 +65,29 @@ class EscritorAac(audio: File, niveles: File) : Closeable {
 
     fun escribir(pcm: ShortArray, n: Int) {
         medir(pcm, n)
+        recibidas += n
+        var desde = 0
+        while (desde < n) {
+            val c = minOf(TANDA - juntadas, n - desde)
+            pcm.copyInto(tanda, juntadas, desde, desde + c)
+            juntadas += c
+            desde += c
+            if (juntadas == TANDA) entregar()
+        }
+    }
+
+    private fun entregar() {
+        val antes = muestras
         try {
-            comprimir(pcm, n)
+            comprimir(tanda, juntadas)
         } catch (_: IllegalStateException) {
             // Se cayó en medio de la grabación: levantar otro y seguir en el mismo archivo.
             codec.release()
             codec = arrancarCodec()
-            comprimir(pcm, n)
+            muestras = antes
+            comprimir(tanda, juntadas)
         }
+        juntadas = 0
     }
 
     private fun comprimir(pcm: ShortArray, n: Int) {
@@ -128,6 +148,7 @@ class EscritorAac(audio: File, niveles: File) : Closeable {
 
     override fun close() {
         try {
+            if (juntadas > 0) entregar()
             val i = codec.dequeueInputBuffer(1_000_000)
             if (i >= 0) {
                 codec.queueInputBuffer(i, 0, 0, muestras * 1_000_000 / Adts.HZ, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
@@ -145,6 +166,8 @@ class EscritorAac(audio: File, niveles: File) : Closeable {
     }
 
     companion object {
+        private const val TANDA = 8192
+
         /** Arma un .m4a (para escuchar y compartir) con los mismos cuadros, sin recomprimir. */
         fun armarM4a(aac: File, destino: File) {
             val indice = Adts.indexar(aac)

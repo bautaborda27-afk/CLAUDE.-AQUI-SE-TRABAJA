@@ -13,7 +13,7 @@ enum class Modo(val nombre: String, val accion: String) {
 enum class Origen { GRABACION, AUDIO, DOCUMENTO, TEXTO }
 
 @Serializable
-enum class Estado { GRABANDO, EN_COLA, PREPARANDO, TRANSCRIBIENDO, ANALIZANDO, LISTO, SIN_CLAVE, ERROR }
+enum class Estado { GRABANDO, EN_COLA, PREPARANDO, LEYENDO, TRANSCRIBIENDO, ANALIZANDO, LISTO, SIN_IA, ERROR }
 
 /** Cómo se ve un tramo en la tira: lo importante, la charla normal o la joda. */
 @Serializable
@@ -53,9 +53,11 @@ data class Sesion(
     val tramos: List<Tramo> = emptyList(),
     val onda: List<Int> = emptyList(),
     val adjuntos: List<Adjunto> = emptyList(),
+    /** Sube cuando cambia algo del contenido, para que la pantalla lo vuelva a leer. */
+    val version: Int = 0,
 ) {
     val tieneAudio get() = origen == Origen.GRABACION || origen == Origen.AUDIO
-    val trabajando get() = estado == Estado.EN_COLA || estado == Estado.PREPARANDO ||
+    val trabajando get() = estado == Estado.EN_COLA || estado == Estado.PREPARANDO || estado == Estado.LEYENDO ||
         estado == Estado.TRANSCRIBIENDO || estado == Estado.ANALIZANDO
 }
 

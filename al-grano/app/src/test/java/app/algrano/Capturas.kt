@@ -23,13 +23,17 @@ import app.algrano.datos.Tema
 import app.algrano.datos.Tramo
 import app.algrano.exportar.Compartir
 import app.algrano.exportar.Formato
+import app.algrano.ia.EstadoIa
+import app.algrano.ia.FaseIa
+import app.algrano.ia.Motores
 import app.algrano.ui.PantallaAjustes
-import app.algrano.ui.PantallaClave
+import app.algrano.ui.PantallaIa
 import app.algrano.ui.PantallaDetalle
 import app.algrano.ui.PantallaGrabando
 import app.algrano.ui.PantallaInicio
 import app.algrano.ui.Tema
 import com.github.takahirom.roborazzi.captureRoboImage
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -55,6 +59,7 @@ class Capturas {
     }
 
     private val dia = 1_798_810_000_000
+    private val lista_ = EstadoIa(FaseIa.LISTA, Motores.TOTAL)
     private val onda = List(240) { i -> (60 + 175 * abs(sin(i * .7) * sin(i * .13 + 1))).toInt() }
     private val tramos = listOf(
         Tramo(0, 260, Grano.PAJA), Tramo(260, 620, Grano.NORMAL), Tramo(620, 800, Grano.IMPORTANTE), Tramo(800, 1300, Grano.NORMAL),
@@ -98,13 +103,13 @@ class Capturas {
         Sesion("d", dia - 300_000_000, Modo.CLASE, Origen.DOCUMENTO, "Causas de la Revolución de Mayo", 0, Estado.LISTO, tareas = listOf(Tarea("Entregar el trabajo práctico", fecha = "lunes 11 de enero"))),
     )
 
-    @Composable private fun inicio(l: List<Sesion>, clave: Boolean) = PantallaInicio(l, null, clave, Modo.REUNION, {}, {}, {}, { _, _ -> }, {}, {}, {})
+    @Composable private fun inicio(l: List<Sesion>, ia: EstadoIa) = PantallaInicio(l, null, ia, Modo.REUNION, {}, {}, {}, { _, _ -> }, {}, {}, {})
     @Composable private fun detalle(s: Sesion, a: Analisis, solapa: Int) =
-        PantallaDetalle(s, Contenido(a, charla), File("no"), {}, {}, {}, {}, {}, {}, {}, solapa)
+        PantallaDetalle(s, Contenido(a, charla), File("no"), {}, {}, {}, {}, {}, {}, {}, {}, solapa)
 
-    @Test fun inicioClaro() = foto("inicio") { inicio(lista, true) }
-    @Test fun inicioOscuro() = foto("inicio_oscuro", true) { inicio(lista, true) }
-    @Test fun inicioVacio() = foto("vacio") { inicio(emptyList(), false) }
+    @Test fun inicioClaro() = foto("inicio") { inicio(lista, lista_) }
+    @Test fun inicioOscuro() = foto("inicio_oscuro", true) { inicio(lista, lista_) }
+    @Test fun inicioVacio() = foto("vacio") { inicio(emptyList(), EstadoIa(FaseIa.BAJANDO, Motores.TOTAL / 3)) }
     @Test fun grabando() = foto("grabando") {
         PantallaGrabando(EnCurso("x", Modo.REUNION, 754_000, niveles = List(48) { i -> (.25 + .7 * abs(sin(i * .8) * sin(i * .21 + .6))).toFloat() }), {}, {})
     }
@@ -114,8 +119,22 @@ class Capturas {
     @Test fun mapaMental() = foto("mapa") { detalle(reunion, analisis, 2) }
     @Test fun todoLoDicho() = foto("charla") { detalle(reunion, analisis, 3) }
     @Test fun procesando() = foto("procesando") { detalle(lista[0], analisis, 0) }
-    @Test fun clave() = foto("clave") { PantallaClave(false, {}, { null }, {}, { null }) }
-    @Test fun ajustes() = foto("ajustes") { PantallaAjustes(true, false, {}, {}, {}) }
+    @Composable private fun ia(e: EstadoIa, falta: Long = 0, poca: Boolean = false) = PantallaIa(e, falta, poca, true, {}, {}, {}, {})
+    @Test fun iaSinBajar() = foto("ia_falta") { ia(EstadoIa(FaseIa.FALTA, 0), 1_300_000_000, true) }
+    @Test fun iaBajando() = foto("ia_bajando") { ia(EstadoIa(FaseIa.BAJANDO, Motores.TOTAL * 2 / 5)) }
+    @Test fun iaLista() = foto("ia_lista", true) { ia(lista_) }
+    @Test fun ajustes() = foto("ajustes") { PantallaAjustes(lista_, false, {}, {}, {}) }
+
+    @Test fun ponerleNombreAAlguien() {
+        val al = Almacen(ApplicationProvider.getApplicationContext())
+        al.guardar(reunion.copy(tareas = listOf(Tarea("Mandarle el plano a Persona 1", "Persona 2"))))
+        al.guardarAnalisis("a", analisis.copy(resumen = "Persona 1 y Persona 12 hablaron."))
+        al.guardarTranscripcion("a", listOf(Segmento(0, "Persona 1", "Hola"), Segmento(3, "Persona 12", "Buenas")))
+        al.nombrar("a", "Persona 1", "Nico \$ Gómez")
+        assertEquals("Mandarle el plano a Nico \$ Gómez", al.sesion("a")!!.tareas[0].texto)
+        assertEquals("Nico \$ Gómez y Persona 12 hablaron.", al.analisis("a")!!.resumen)
+        assertEquals(listOf("Nico \$ Gómez", "Persona 12"), al.transcripcion("a").map { it.quien })
+    }
 
     @Test fun exportados() {
         val ctx = ApplicationProvider.getApplicationContext<Application>()
